@@ -206,7 +206,7 @@ class globalConfig:
         except Exception:
             return None
     
-    def _adjust_window_size(self) -> tuple[int, int]:
+    def _adjust_window_size(self)->tuple[int, int]:
         '''固定比例调整微信窗口大小,先定高度,再定宽度,高度取全局分辨率80%,宽略比高大一些,窗口整体是一个正方形'''
         user32=ctypes.windll.user32
         try:
