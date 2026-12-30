@@ -434,21 +434,42 @@ def traverse_chatHistoryList(chat_history_window:WindowSpecification,number:int,
     chat_history_list=chat_history_window.child_window(**Lists.ChatHistoryList)
     Tools.activate_chatHistoryList(chat_history_list)
     pyautogui.press('up',presses=2)#到顶部让focused_item是头像按钮
+    # 只限制连续没有读到完整消息的时间，正常翻页不受总时长限制。
+    stall_timeout=5.0
+
+    def wait_for_focus(deadline):
+        while time.monotonic()<deadline:
+            item=get_focused_element()
+            if item is not None:
+                return item
+            time.sleep(0.1)
+        return None
+
+    deadline=time.monotonic()+stall_timeout
     while len(texts)<number:
-        focused_item=get_focused_element()
-        if focused_item is not None and focused_item.class_name()!='mmui::ChatItemView':#不包含撤回消息,新人进群这种系统消息
-            ############判断是否到底的逻辑
-            runtime_ids.append(focused_item.element_info.runtime_id)
-            if len(runtime_ids)>2 and runtime_ids[-1]==runtime_ids[-2]:
+        focused_item=wait_for_focus(deadline)
+        if focused_item is None:
+            break
+        if focused_item.class_name()=='mmui::ChatItemView':
+            # 系统消息不计入结果，等待界面更新再继续。
+            pyautogui.press('down',presses=1,_pause=False)
+            time.sleep(0.1)
+            continue
+        runtime_ids.append(focused_item.element_info.runtime_id)
+        if len(runtime_ids)>2 and runtime_ids[-1]==runtime_ids[-2]:
+            break
+        if focused_item.element_info.control_type=='Button':
+            sender=focused_item.window_text()
+            pyautogui.press('down',presses=1,_pause=False)
+            message=wait_for_focus(deadline)
+            if message is None:
                 break
-            #同一个runtime_id挨着重复出现就说明到底部了无法继续下滑
-            ################
-            if focused_item.element_info.control_type=='Button':#按钮+listitem成对出现构成一条聊天记录,按钮的下一个是这个人发送的消息
-                senders.append(focused_item.window_text())
-                pyautogui.press('down',presses=1,_pause=False)
-                focused_item=get_focused_element()
-                texts.append(focused_item.window_text())
-                classnames.append(focused_item.class_name())
+            senders.append(sender)
+            texts.append(message.window_text())
+            classnames.append(message.class_name())
+            deadline=time.monotonic()+stall_timeout
+        else:
+            time.sleep(0.1)
         pyautogui.press('down',presses=1,_pause=False)
     chat_history_list.type_keys('{HOME}')
     details=list(zip(texts,senders,classnames))
