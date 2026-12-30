@@ -431,7 +431,7 @@ class Tools():
         Args:
             chat_history_list:聊天记录列表,即Uielements内的Lists.ChatHistoryList
         '''
-        rectangle=chat_history_list.children()[0].rectangle()
+        rectangle=chat_history_list.rectangle()
         mouse.move(coords=(rectangle.mid_point().x,rectangle.mid_point().y))
         chat_history_list.type_keys('{HOME}'*2)
         
@@ -599,26 +599,34 @@ class Tools():
     @staticmethod
     def select_chatHistoryList(chat_history_window:WindowSpecification)->(ListItemWrapper|None):
         '''该方法用来在聊天记录窗口内选中最新一条消息(系统消息不支持选中)'''
-        runtime_ids=[]
         multiselect_item=chat_history_window.child_window(**MenuItems.SelectMenuItem)
         chat_history_list=chat_history_window.child_window(**Lists.ChatHistoryList)
         Tools.activate_chatHistoryList(chat_history_list)
-        while True:
-            selected=[listitem for listitem in chat_history_list.children(control_type='ListItem') if listitem.has_keyboard_focus()]
-            if selected:
-                if selected[0].class_name()!='mmui::ChatItemView':
-                    runtime_ids.append(selected[0].element_info.runtime_id)
-                    #同一个runtime_id挨着重复出现就说明到底部了无法继续下滑
-                    if len(runtime_ids)>2 and runtime_ids[-1]==runtime_ids[-2]:
-                        break
-                    ChatHistorySelectPos=ClickPos(selected[0]).ChatHistorySelectPos
-                    mouse.right_click(coords=ChatHistorySelectPos)
+        # 空列表、焦点丢失或系统消息循环时也必须能退出。
+        deadline=time.monotonic()+5
+        previous_id=object()
+        tried_focus=False
+        while time.monotonic()<deadline:
+            items=chat_history_list.children(control_type='ListItem')
+            focused=next((item for item in items if item.has_keyboard_focus()),None)
+            if focused is not None:
+                if focused.class_name()!='mmui::ChatItemView':
+                    pos=ClickPos(focused).ChatHistorySelectPos
+                    mouse.right_click(coords=pos)
                     multiselect_item.click_input()
-                    mouse.click(coords=ChatHistorySelectPos)
-                    break
-            pyautogui.press('down',presses=1,_pause=False)
-        selected=[listitem for listitem in chat_history_list.children(control_type='CheckBox')]
-        if selected:return selected[0]
+                    mouse.click(coords=pos)
+                    selected=chat_history_list.children(control_type='CheckBox')
+                    return selected[0] if selected else None
+                # 等待焦点移动，避免在同一条系统消息上连续按键。
+                runtime_id=focused.element_info.runtime_id
+                if runtime_id!=previous_id:
+                    chat_history_list.type_keys('{DOWN}')
+                    previous_id=runtime_id
+            elif items and not tried_focus:
+                # HOME 后焦点可能仍在头像按钮上，只尝试一次进入消息列表。
+                chat_history_list.type_keys('{DOWN}')
+                tried_focus=True
+            time.sleep(0.1)
         return None
 
     @staticmethod
