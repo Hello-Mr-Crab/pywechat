@@ -126,10 +126,24 @@ class Tools():
         userlib_folder=Tools.where_userlib_folder()
         wxid_folder=Tools.where_wxid_folder()
         wxid=Tools.get_current_wxid()
+        nickname=Tools.get_nickname()
         version=GlobalConfig.Version
         language=GlobalConfig.language
         chatfiles_folder=Tools.where_chatfiles_folder()
-        return {'exe路径':exe_path,'版本':version,'语言':language,'wxid':wxid,'wxid目录':wxid_folder,'微信配置目录':userlib_folder,'聊天文件目录':chatfiles_folder}
+        return {'exe路径':exe_path,'版本':version,'语言':language,'昵称':nickname,'wxid':wxid,'wxid目录':wxid_folder,'微信配置目录':userlib_folder,'聊天文件目录':chatfiles_folder}
+    
+    @staticmethod
+    def get_nickname(is_maximize:bool=None)->str:
+        if is_maximize is None:is_maximize=GlobalConfig.is_maximize
+        nickname=''
+        main_window=Navigator.open_weixin(is_maximize=is_maximize)
+        ContactHeadButon=Buttons.ContactHeadButon
+        ContactHeadButon['found_index']=0
+        nickname_button=main_window.child_window(**ContactHeadButon)
+        if nickname_button.exists(timeout=0.3):
+            nickname=nickname_button.window_text()
+            main_window.close()
+        return nickname
 
     @staticmethod
     def is_weixin_running()->bool:
@@ -284,7 +298,7 @@ class Tools():
         for proc in psutil.process_iter(['pid', 'name', 'cmdline']):
             if proc.info['name'] and 'weixin' in proc.info['name'].lower():
                 cmdline=proc.info['cmdline']
-                if len(cmdline)>2:break
+                if '--user-lib-dir' in cmdline:break
         user_lib_dir=re.search(r'--user-lib-dir=(.*)',cmdline[1])
         if user_lib_dir is not None:userlib_folder=os.path.normpath(user_lib_dir.group(1))
         if open_folder:os.startfile(userlib_folder)
@@ -326,14 +340,14 @@ class Tools():
         Returns:
             hwnd:微信窗口句柄,UI树不可见为0
         '''
-        pattern=re.compile(r'mmui::.*Window')#匹配mmui::MainWindow或mmui::LoginWindow
+        weixin_classNames={'mmui::MainWindow','mmui::LoginWindow'}#mmui::MainWindow或mmui::LoginWindow
         def callback(hwnd, _):
             class_name=win32gui.GetClassName(hwnd)
             if class_name=="Qt51514QWindowIcon":#win32gui拿到的是Qt通用窗口
                 hwnds.append(hwnd) 
         hwnds=[]
         win32gui.EnumWindows(callback,None)
-        hwnds=[hwnd for hwnd in hwnds if pattern.match(desktop.window(handle=hwnd).class_name())]
+        hwnds=[hwnd for hwnd in hwnds if desktop.window(handle=hwnd).class_name() in weixin_classNames]
         if not hwnds:return 0
         if hwnds:return hwnds[0]
     
@@ -781,7 +795,7 @@ class Tools():
 class Navigator():
     '''打开微信内一切能打开的界面'''
     @staticmethod
-    def open_weixin(is_maximize:bool=None,window_size:tuple=None)->(WindowSpecification|None):
+    def open_weixin(is_maximize:bool=None,window_size:tuple=None)->WindowSpecification:
         '''
         打开微信(微信需要提前登录)
         Args:
@@ -983,6 +997,12 @@ class Navigator():
         if close_weixin:
             main_window.close()
         return NoteWindow
+
+    @staticmethod
+    def close_wx_chrome_windows():
+        wx_chrome_windows=desktop.windows(**Independent_window.MiniProgramWindow)
+        if wx_chrome_windows:
+            for window in wx_chrome_windows:window.close()
     
     @staticmethod
     def open_chatinfo(friend:str,is_maximize:bool=None,search_pages:int=None)->tuple[WindowSpecification,WindowSpecification]:
@@ -1025,9 +1045,14 @@ class Navigator():
         if is_maximize is None:
             is_maximize=GlobalConfig.is_maximize
         main_window=Navigator.open_weixin(is_maximize=is_maximize)
-        weixin_button=main_window.child_window(**SideBar.Weixin)
-        coords=MousePos(weixin_button).AvatarPos
-        mouse.click(coords=coords)
+        main_window.child_window(**Buttons.WeixinButton).click_input()
+        nickname_button=main_window.child_window(**Buttons.ContactHeadButon)
+        if nickname_button.exists(timeout=0.3):
+            nickname_button.click_input()
+        else:
+            weixin_button=main_window.child_window(**SideBar.Weixin)
+            coords=MousePos(weixin_button).AvatarPos
+            mouse.click(coords=coords)
         profile_pane=Tools.find_Popover()
         return profile_pane,main_window
 
@@ -1071,28 +1096,38 @@ class Navigator():
             friend:好友备注
             is_maximize:微信界面是否全屏,默认不全屏
         Returns:
-            moments_window,main_window:朋友圈窗口与主界面窗口
+            (moments_window,main_window,seperate):好友朋友圈窗口,微信主界面窗口,好友朋友圈窗口是否独立显示
         '''
         if is_maximize is None:
             is_maximize=GlobalConfig.is_maximize
         if search_pages is None:
             search_pages=GlobalConfig.search_pages
+        Navigator.close_wx_chrome_windows()
+        seperate=False#是否独立于微信在桌面上显示
         profile_pane,main_window=Navigator.open_friend_profile(friend=friend,is_maximize=is_maximize,search_pages=search_pages)
         moments_text=profile_pane.child_window(**Texts.MomentsText)
         moments_text.parent().parent().descendants(control_type='Button')[0].click_input()
         moments_window=desktop.window(**Windows.MomentsWindow)
-         # 4.1.8及以下的好友朋友圈和公开朋友圈共用一个独立窗口
+        #4.1.8及以下的好友朋友圈和公开朋友圈共用一个独立窗口
         if version.parse(GlobalConfig.Version)<=version.parse('4.1.8'):
+            seperate=True
             moments_window=Tools.move_window_to_center(Window=Windows.MomentsWindow)
-            return moments_window,main_window
-        # 4.1.9以上的好友朋友圈和主界面在一个窗口内
+            return moments_window,main_window,seperate
+        #4.1.9以上的好友朋友圈和主界面是在一个窗口内的
         else:
-            # 把侧边包含朋友圈的主界面重新移到中间去
+            #把右边包含朋友圈的主界面重新移到中间去
             main_window=Tools.move_window_to_center(Window_handle=main_window.handle)
-            # pane下边一个window是原来的朋友圈窗口
-            moments_window=main_window.child_window(title="WeChat",
-            control_type="Pane",found_index=0).child_window(control_type='Window',found_index=0)
-            return moments_window,main_window
+            #朋友圈窗口,可能是在微信内,也可能是独立显示
+            moments_window=main_window.child_window(class_name="Chrome_WidgetWin_0",
+            control_type="Pane",found_index=0)
+            if not moments_window.exists(timeout=1):#不是主界面的child说明是独立显示在桌面上的
+                seperate=True
+                moments_window=desktop.window(**{"class_name":"Chrome_WidgetWin_0",
+                "control_type":"Window"})
+                #保证朋友圈窗口高度与微信窗口一直,宽度在一半左右,不能太宽,不然图片头像等位置都不准确了
+                win32gui.SetWindowPos(moments_window.handle,win32con.HWND_TOPMOST, 
+                0, 0,int(0.6*GlobalConfig.window_size[0]),GlobalConfig.window_size[1],win32con.SWP_NOMOVE)
+            return moments_window,main_window,seperate
 
     @staticmethod
     def open_moments(is_maximize:bool=None,close_weixin:bool=None)->WindowSpecification:
@@ -1111,45 +1146,63 @@ class Navigator():
         if discovery_button.exists(timeout=0.1):discovery_button.click_input()
         main_window.child_window(**SideBar.Moments).double_click_input()
         moments_window=Tools.move_window_to_center(Independent_window.MomentsWindow)
-        if close_weixin:
-            main_window.close()
+        if close_weixin:main_window.close()
         return moments_window
     
     @staticmethod
-    def open_channels(is_maximize:bool=None,window_maximize:bool=None,close_weixin:bool=None)->WindowSpecification:
+    def open_channels(is_maximize:bool=None,seperate:bool=False,close_weixin:bool=None)->WindowSpecification|None:
         '''
         该方法用于打开微信视频号
         Args:
             is_maximize:微信界面是否全屏,默认不全屏。
-            window_maximize:打开的视频号窗口是否全屏。
+            seperate:是否独立显示视频号窗口,默认为False。
             close_weixin:任务结束后是否关闭微信,默认关闭。
+        Returns:
+            channels_window:视频号窗口
         '''
         if is_maximize is None:
             is_maximize=GlobalConfig.is_maximize
-        if window_maximize is None:
-            window_maximize=GlobalConfig.window_maximize
         if close_weixin is None:
             close_weixin=GlobalConfig.close_weixin
+        if seperate:Navigator.close_wx_chrome_windows()
         main_window=Navigator.open_weixin(is_maximize=is_maximize)
         discovery_button=main_window.child_window(**SideBar.Discovery)
-        if discovery_button.exists(timeout=0.1):discovery_button.click_input()
-        main_window.child_window(**SideBar.Channels).double_click_input()
-        channels_window=Tools.move_window_to_center(Independent_window.ChannelsWindow)
-        Tools.cancel_pin(channels_window)
-        if window_maximize:
-            channels_window.maximize()
-        if close_weixin:
-            main_window.close()
-        return channels_window
+        if discovery_button.exists(timeout=0.3):#左侧是发现按钮
+            discovery_button.click_input()
+            channels_item=main_window.child_window(**SideBar.Channels)
+            if not channels_item.exists(timeout=0.3):print('还未使用过视频号,需在手机端设置发现页管理中设置!');return 
+            channels_item.click_input()
+            try:
+                #等待视频号加载完毕
+                document=main_window.child_window(control_type='Document',title='视频号',auto_id="RootWebArea",found_index=0)
+                document.wait(timeout=10,wait_for='visible')
+                if not seperate:return main_window
+                if seperate:
+                    channels_item.double_click_input()
+                    channels_window=Tools.move_window_to_center(Independent_window.ChannelsWindow)
+                    Tools.cancel_pin(channels_window)
+                    if close_weixin:main_window.close()
+                    return channels_window
+            except Exception:
+                raise ValueError(f'视频号未能成功打开,请检查网络!')
+        else:
+            channels_button=main_window.child_window(**Buttons.ChannelButton)
+            if not channels_button.exists(timeout=0.3):print('还未使用过视频号,需在手机端设置发现页管理中设置!');return 
+            channels_button.click_input()
+            channels_window=Tools.move_window_to_center(Independent_window.ChannelsWindow)
+            return channels_window
+     
     
     @staticmethod
-    def open_search(is_maximize:bool=None,window_maximize:bool=None,close_weixin:bool=None)->WindowSpecification:
+    def open_search(is_maximize:bool=None,seperate:bool=False,window_maximize:bool=None,close_weixin:bool=None)->WindowSpecification:
         '''
         该方法用于打开微信搜一搜
         Args:
             is_maximize:微信界面是否全屏,默认不全屏。
-            window_maximize:打开的搜一搜窗口是否全屏,默认不全屏。
+            seperate:搜一搜窗口是否独立显示,默认不独立
             close_weixin:任务结束后是否关闭微信,默认关闭
+        Returns:
+            search_window:搜一搜窗口
         '''
         if is_maximize is None:
             is_maximize=GlobalConfig.is_maximize
@@ -1157,45 +1210,79 @@ class Navigator():
             window_maximize=GlobalConfig.window_maximize
         if close_weixin is None:
             close_weixin=GlobalConfig.close_weixin
+        if seperate:Navigator.close_wx_chrome_windows()
         main_window=Navigator.open_weixin(is_maximize=is_maximize)
         discovery_button=main_window.child_window(**SideBar.Discovery)
-        if discovery_button.exists(timeout=0.1):discovery_button.click_input()
-        main_window.child_window(**SideBar.Search).double_click_input()
-        search_window=Tools.move_window_to_center(Independent_window.SearchWindow)
-        Tools.cancel_pin(search_window)
-        if window_maximize:
-            search_window.maximize()
-        if close_weixin:
-            main_window.close()
-        return search_window
+        if discovery_button.exists(timeout=0.3):
+            discovery_button.click_input()
+            search_item=main_window.child_window(**SideBar.Search)
+            if not search_item.exists(timeout=0.2):print('还未使用过搜一搜,需在手机端发现页管理中设置!');return 
+            search_item.click_input()
+            try:
+                #等待搜一搜加载完毕
+                document=main_window.child_window(control_type='Document',title='Search',auto_id="RootWebArea",found_index=0)
+                document.wait(timeout=10,wait_for='visible')
+                if not seperate:return main_window
+                if seperate:
+                    search_item.double_click_input()
+                    search_window=Tools.move_window_to_center(Independent_window.SearchWindow)
+                    Tools.cancel_pin(search_window)
+                    if close_weixin:main_window.close()
+                    return search_window
+            except Exception:
+                raise ValueError(f'搜一搜未能成功打开,请检查网络!')
+        else:
+            search_button=main_window.child_window(**Buttons.ChannelButton)
+            if not search_button.exists(timeout=0.2):print('还未使用过搜一搜,需在手机端发现页管理中设置!');return 
+            search_button.click_input()
+            search_window=Tools.move_window_to_center(Independent_window.SearchWindow)
+            return search_window
+             
 
     @staticmethod
-    def open_miniprogram_pane(is_maximize:bool=None,window_maximize:bool=None,close_weixin:bool=None)->WindowSpecification:
+    def open_miniprogram_pane(is_maximize:bool=None,seperate:bool=False,close_weixin:bool=None)->WindowSpecification:
         '''
         该方法用来打开小程序面板
         Args:
             is_maximize:微信界面是否全屏,默认不全屏。
-            window_maximize:打开的小程序面板窗口是否全屏,默认不全屏。
+            seperate:小程序面板是否独立显示
             close_weixin:任务结束后是否关闭微信,默认关闭
+        Returns:
+            miniprogram_pane:小程序面板窗口
+
         '''
         if is_maximize is None:
             is_maximize=GlobalConfig.is_maximize
-        if window_maximize is None:
-            window_maximize=GlobalConfig.window_maximize
         if close_weixin is None:
             close_weixin=GlobalConfig.close_weixin
+        if seperate:Navigator.close_wx_chrome_windows()
         main_window=Navigator.open_weixin(is_maximize=is_maximize)
         discovery_button=main_window.child_window(**SideBar.Discovery)
-        if discovery_button.exists(timeout=0.1):discovery_button.click_input()
-        #4.1.12后UI名称变化:小程序面板->小程序
-        main_window.child_window(**SideBar.MiniProgram).double_click_input()
-        program_window=Tools.move_window_to_center(Independent_window.MiniProgramWindow)
-        Tools.cancel_pin(program_window)
-        if window_maximize:
-            program_window.maximize()
-        if close_weixin:
-            main_window.close()
-        return program_window
+        if discovery_button.exists(timeout=0.3):
+            discovery_button.click_input()
+            miniprogram_item=main_window.child_window(**SideBar.MiniProgram)
+            if not miniprogram_item.exists(timeout=0.2):print('还未使用过搜一搜,需在手机端发现页管理中设置!');return 
+            miniprogram_item.click_input()
+            #4.1.12后UI名称变化:小程序面板->小程序
+            try:
+                #等待搜一搜加载完毕
+                document=main_window.child_window(control_type='Document',title='小程序',auto_id="RootWebArea",found_index=0)
+                document.wait(timeout=10,wait_for='visible')
+                if not seperate:return main_window
+                if seperate:
+                    miniprogram_item.double_click_input()
+                    miniprogram_window=Tools.move_window_to_center(Independent_window.MiniProgramWindow)
+                    Tools.cancel_pin(miniprogram_window)
+                    if close_weixin:main_window.close()
+                    return miniprogram_window
+            except Exception:
+                raise ValueError(f'小程序面板未能成功打开,请检查网络!')
+        else:
+            miniprogram_button=main_window.child_window(**Buttons.MiniProgramButton)
+            if not miniprogram_button.exists(timeout=0.2):print('还未使用过搜一搜,需在手机端发现页管理中设置!');return 
+            miniprogram_button.click_input()
+            miniprogram_window=Tools.move_window_to_center(Independent_window.MiniProgramWindow)
+            return miniprogram_window
 
     @staticmethod
     def open_settings(is_maximize:bool=None,close_weixin:bool=None)->WindowSpecification:
@@ -1204,6 +1291,8 @@ class Navigator():
         Args:
             is_maximize:微信界面是否全屏,默认不全屏。
             close_weixin:任务结束后是否关闭微信,默认关闭
+        Returns:
+            settings_window:微信设置窗口
         '''   
         if is_maximize is None:
             is_maximize=GlobalConfig.is_maximize
@@ -1304,9 +1393,9 @@ class Navigator():
         if current_chat.exists(timeout=0.2):
             return main_window
         else:#否则直接从顶部搜索栏出搜索结果
+            pyautogui.hotkey('ctrl','f')
             search_edits=main_window.descendants(**Main_window.Search)
             search_edit=search_edits[1] if len(search_edits)==2 else search_edits[0]
-            search_edit.click_input()
             search_edit.set_text(friend)
             try:
                 search_results=main_window.child_window(**Lists.SearchResult).wait(wait_for='ready',timeout=3)#搜索结果列表
@@ -1435,9 +1524,9 @@ class Navigator():
         main_window=Navigator.open_weixin(is_maximize=is_maximize)
         main_window.child_window(**SideBar.Weixin).click_input()
         session_list=main_window.child_window(**Main_window.SessionList)
-        search_edits=main_window.descendants(**Main_window.Search)
+        pyautogui.hotkey('ctrl','f')
+        search_edits=main_window.descendants(control_type='Edit')
         search_edit=search_edits[1] if len(search_edits)==2 else search_edits[0]
-        search_edit.click_input()
         search_edit.set_text(friend)
         try:
             search_results=main_window.child_window(**Lists.SearchResult).wait(wait_for='ready',timeout=2)#搜索结果列表
@@ -1446,14 +1535,14 @@ class Navigator():
             search_result=None 
         if search_result is not None:
             search_result.click_input()
-            session_list.wait(wait_for='ready',timeout=1)
+            time.sleep(2)
             if is_contact:
                 selected_items=[listitem for listitem in session_list.children(control_type='ListItem') if listitem.is_selected()]
                 if selected_items:
                     selected_items[0].double_click_input()
                 # else: 主界面已经显示该好友(session_list 没有 selected 项),
                 # 跳过 double_click 直接 fall through 到 move_window_to_center
-            dialog_window=Tools.move_window_to_center(Window={'class_name':'mmui::ChatSingleWindow','title':f'{friend}'})
+            dialog_window=Tools.move_window_to_center(Window={'class_name':'mmui::ChatSingleWindow','title':f'{friend}','found_index':0})
             if select and dialog_window is not None:Tools.select_chatList(dialog_window)
             if window_minimize and dialog_window is not None:
                 win32gui.SendMessage(dialog_window.handle, win32con.WM_SYSCOMMAND, win32con.SC_MINIMIZE, 0)
@@ -1539,7 +1628,8 @@ class Navigator():
                     title_re=rf'与"{friend}"' 
                 else: 
                     title_re=rf'与“{friend}”'
-            if GlobalConfig.language=='English':title_re=rf'Chat History with "{friend}"'
+            #微信语言是英文时，为适应所有不同版本的好友聊天记录窗口标题,要分别匹配History大小写的两种情况
+            if GlobalConfig.language=='English':title_re=rf'Chat [Hh]istory with "{friend}"'
             if GlobalConfig.language=='繁體中文':title_re=rf'與「{friend}」'
         else:
             if GlobalConfig.language=='简体中文':
@@ -1547,7 +1637,8 @@ class Navigator():
                     title_re=rf'"{friend}"的'#4.1.12“”换成了""
                 else:
                     title_re=rf'“{friend}”的'#4.1.12“”换成了""
-            if GlobalConfig.language=='English':title_re=rf'Chat History for "{friend}"'
+            #微信语言是英文时，为适应所有不同版本的群聊聊天记录窗口标题,要分别匹配四种情况，History大小写，介词是for还是of。早期是for现在是of
+            if GlobalConfig.language=='English':title_re=rf'Chat [Hh]istory (for|of) "{friend}"'
             if GlobalConfig.language=='繁體中文':title_re=rf'「{friend}」的'
         ChatHistoryWindow['title_re']=title_re
         ChatHistoryWindow['found_index']=0
@@ -1589,86 +1680,97 @@ class Navigator():
 
 
     @staticmethod
-    def search_official_account(name:str,load_delay:float=None,subscribe:bool=False,is_maximize:bool=None,close_weixin:bool=None)->WindowSpecification:
+    def search_official_account(name:str,open:bool=False,seperate:bool=False,load_delay:float=None,subscribe:bool=False,is_maximize:bool=None,close_weixin:bool=None)->tuple[bool|WindowSpecification]:
         '''
-        该方法用于搜索打开指定的微信公众号窗口
+        该方法用于搜索指定的微信公众号,根据参数决定是否打开
         Args:
-            name:微信公众号名称
+            name:微信公众号名称,必须是全称!
+            open:是否打开搜索到的公众号
+            seperate:搜一搜窗口是否独立显示
+            subscribe:是否关注该公众号(当且仅当有搜索结果且open为True时生效)
             load_delay:加载搜索公众号结果的时间,单位:s
             is_maximize:微信界面是否全屏,默认不全屏
+        Returns:
+            (search_status,window):搜索结果是否存在和返回的界面,指定open且有搜索结果存在时返回的是打开的公众号主页,否则是搜索结果窗口
         '''
+        search_status=False
         if is_maximize is None:
             is_maximize=GlobalConfig.is_maximize
         if load_delay is None:
             load_delay=GlobalConfig.load_delay
         if close_weixin is None:
             close_weixin=GlobalConfig.close_weixin
+        Navigator.close_wx_chrome_windows()
         search_window=Navigator.open_search(is_maximize=is_maximize,close_weixin=close_weixin)
         official_acount_button=search_window.child_window(**Buttons.OfficialAcountButton)
         if not official_acount_button.exists(timeout=load_delay,retry_interval=0.1):
             search_window.close()
             print('网络不良,请尝试增加load_delay时长,或更换网络!')
+            return 
         official_acount_button.click_input()
-        search=search_window.child_window(control_type='Edit',found_index=0)
-        search.set_text(name)
-        pyautogui.press('enter')
+        SystemSettings.copy_text_to_clipboard(name)
+        pyautogui.hotkey('ctrl','v',interval=0.5)
+        pyautogui.press('enter',interval=0.5)
         search_result=search_window.child_window(control_type="Button",found_index=0,framework_id="Chrome",title_re=name)
-        if search_result.exists(timeout=load_delay):
+        if search_result.exists(timeout=load_delay,retry_interval=0.1):search_status=True
+        if open and search_status:
             search_result.click_input()
-            official_acount_window=Tools.move_window_to_center(Panes.OfficialAccountPane)
-            search_window.close()
+            time.sleep(2)
+            if seperate:search_window.close()
+            official_acount_window=Tools.move_window_to_center(Window=Independent_window.OfficialAccountWindow)
             subscribe_button=official_acount_window.child_window(**Buttons.SubScribeButton)
-            if subscribe_button.exists(timeout=2) and subscribe:
-                subscribe_button.click_input()
-            return official_acount_window
-        else:
-            search_window.close()
-            raise NoResultsError('查无此公众号!')
+            if subscribe_button.exists(timeout=1) and subscribe:subscribe_button.click_input()
+            return search_status,official_acount_window
+        return search_status,search_window
 
     @staticmethod
-    def search_channels(search_content:str,load_delay:float=None,
-        is_maximize:bool=None,window_maximize:bool=None,close_weixin:bool=None)->WindowSpecification:
+    def search_channels(search_content:str,seperate:bool=False,load_delay:float=None,
+        is_maximize:bool=None,close_weixin:bool=None)->WindowSpecification:
         '''
         该方法用于打开视频号并搜索指定内容
         Args:
             search_content:在视频号内待搜索内容
+            seperate:视频号窗口是否独立显示
             load_delay:加载查询结果的时间,单位:s
-            is_maximize:微信界面是否全屏,默认不全屏。
-            window_maximize:打开的视频号窗口是否全屏
+            is_maximize:微信界面是否全屏,默认不全屏。、
+        Returns:
+            search_result_window:搜索结果窗口
         '''
         if load_delay is None:
             load_delay=GlobalConfig.load_delay
         if is_maximize is None:
             is_maximize=GlobalConfig.is_maximize
-        if window_maximize is None:
-            window_maximize=GlobalConfig.window_maximize
         if close_weixin is None:
             close_weixin=GlobalConfig.close_weixin
-        SystemSettings.copy_text_to_clipboard(search_content)
-        channel_widow=Navigator.open_channels(is_maximize=is_maximize,close_weixin=close_weixin,window_maximize=window_maximize)
-        search_bar=channel_widow.child_window(control_type='Edit',title='搜索',framework_id='Chrome')
+        Navigator.close_wx_chrome_windows()
+        channels_window=Navigator.open_channels(is_maximize=is_maximize,seperate=seperate,close_weixin=close_weixin)
+        channels_window.child_window(control_type='Button',title='搜索',framework_id='Chrome').click_input()
+        search_bar=channels_window.child_window(control_type='Edit',title='搜索',framework_id='Chrome')
         if search_bar.exists(timeout=load_delay,retry_interval=0.1):
-            search_bar.click_input()
-            pyautogui.hotkey('ctrl','v')
+            search_bar.set_text(search_content)
             pyautogui.press('enter')
-            search_result=channel_widow.child_window(control_type='Document',title=f'{search_content}_搜索')
-            if search_result.exists(timeout=load_delay,retry_interval=0.1):
-                return channel_widow 
+            time.sleep(2)
+            search_result_window=Tools.move_window_to_center(Independent_window.ChannelsWindow)
+            return search_result_window
         else:
-            channel_widow.close()
+            channels_window.close()
             print('网络不良,请尝试增加load_delay时长,或更换网络!')
             return None
            
     @staticmethod
-    def search_miniprogram(name:str,load_delay:float=None,is_maximize:bool=None,
-        close_weixin:bool=None)->WindowSpecification:
+    def search_miniprogram(name:str,open:bool=False,seperate:bool=False,load_delay:float=None,is_maximize:bool=None,
+        close_weixin:bool=None)->tuple[bool|WindowSpecification]:
         '''
         该方法用于搜索并打开指定小程序
         Args:
             name:微信小程序名字,必须是全称!
+            open:是否打开搜索到的小程序
+            seperate:小程序面板窗口是否独立显示
             load_delay:搜索小程序名称后等待时长,默认为2秒
             is_maximize:微信界面是否全屏,默认不全屏。
             close_weixin:任务结束后是否关闭微信,默认关闭。
+        Returns:
+            (search_status,window):搜索结果是否存在和返回的界面,指定open且有搜索结果存在时返回的是打开的小程序主页,否则是搜索结果窗口
         '''
         if load_delay is None:
             load_delay=GlobalConfig.load_delay
@@ -1676,24 +1778,22 @@ class Navigator():
             is_maximize=GlobalConfig.is_maximize
         if close_weixin is None:
             close_weixin=GlobalConfig.close_weixin
+        search_status=False
+        Navigator.close_wx_chrome_windows()
         program_window=Navigator.open_miniprogram_pane(is_maximize=is_maximize,close_weixin=close_weixin)
-        search_small=program_window.child_window(class_name='search_small')
-        search_small.click_input()
-        search_edit=program_window.child_window(control_type='Edit',title='搜索小程序')
-        search_edit.click_input()
+        search_edit=program_window.child_window(control_type='Edit',title='搜索')
         search_edit.set_text(name)
-        pyautogui.press("enter")
-        program_window.close()#关掉小程序窗口
+        pyautogui.press("enter",interval=0.5)
+        if seperate:desktop.window(class_name='Chrome_WidgetWin_0',found_index=1).close()#关掉小程序窗口
         search_result_window=Tools.move_window_to_center(Independent_window.MiniProgramWindow)#搜索结果的窗口置于屏幕中间
         Tools.cancel_pin(search_result_window)#取消置顶
         container=search_result_window.child_window(control_type="Document",auto_id="RootWebArea")#搜索结果容器
-        search_result=container.child_window(title=name,control_type='Text')
-        if search_result.exists(timeout=load_delay,retry_interval=0.1):
+        search_result=container.child_window(title=name,control_type='Text',found_index=0)
+        if search_result.exists(timeout=load_delay,retry_interval=0.1):search_status=True
+        if open and search_status:
             search_result.click_input()
             search_result_window.close()
+            time.sleep(2)
             program=desktop.window(control_type='Window',title=name)
-            return program
-        else:
-            print('网络不良,请尝试增加load_delay时长,或更换网络!')
-            program_window.close()
-            return None
+            return search_status,program
+        return search_status,search_result_window

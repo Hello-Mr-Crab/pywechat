@@ -411,7 +411,7 @@ class Call():
             if wait:
                 try:
                     #等待出现接通后顶部的计时文本
-                    VoipCall_window.child_window(class_name="mmui::VOIPDurationTextView").wait(wait_for='ready',timeout=55)
+                    VoipCall_window.child_window(class_name="mmui::VOIPDurationTextView").wait(wait_for='ready',timeout=58)
                     return VoipCall_window
                 except Exception:
                     print(f'本次通话已挂断!')
@@ -536,7 +536,7 @@ class Collections():
         '''该方法用来保存收藏内的文件
         Args:
             target_folder:导出收藏文件的文件夹
-            number:需要导出的笔记数量
+            number:需要导出的文件数量
             scroll_delay:滚动暂停时间,默认0.15s
             load_delay:等待复制文件到剪贴板的时间,默认0.5s
         Returns:
@@ -576,7 +576,7 @@ class Collections():
         FilesList.type_keys('{HOME}')
         while saved_num<number:
             FilesList.type_keys('{DOWN}',pause=scroll_delay)
-            selected=[item for item in FilesList.children(control_type='ListItem') if item.has_keyboard_focus()]
+            selected=[item for item in FilesList.children(control_type='ListItem') if item.has_keyboard_focus() and item.window_text()!='']
             if selected:
                 saved_num+=1
                 filename,timestamp=save_file(selected[0])
@@ -735,7 +735,7 @@ class Collections():
         def get_article_cards(doc):
             """返回所有文章的卡片"""
             cards=[]
-            for c in doc.descendants(control_type="Group"):
+            for c in doc.descendants(control_type="Button"):
                 if 'article-item' in c.class_name():
                     cards.append(c)
             return cards
@@ -763,19 +763,17 @@ class Collections():
             close_weixin=GlobalConfig.close_weixin
         details=[]
         clicked=set()
-        offAcc_window=desktop.window(control_type='Window',title='WeChat',class_name='Chrome_WidgetWin_0')
-        chatsingleWindow=Navigator.open_seperate_dialog_window(friend=name,is_maximize=is_maximize)
-        offAcc_window=Tools.move_window_to_center(Window={'control_type':'Window','title':'WeChat','class_name':'Chrome_WidgetWin_0'})
+        Navigator.open_seperate_dialog_window(friend=name,is_maximize=is_maximize)
+        offAcc_window=Tools.move_window_to_center(Window={'control_type':'Window','class_name':'Chrome_WidgetWin_0','found_index':0})
         offAcc_window.maximize()
         document=offAcc_window.child_window(control_type='Document',auto_id='RootWebArea',title=name)
-        document.child_window(title='文章',control_type='Hyperlink').click_input()
+        document.child_window(title='文章',control_type='TabItem').click_input()
         center=document.rectangle().mid_point().y#当前页面内的底部位置
         while len(details)<number:
             cards=get_article_cards(document)                    
             for card in cards:
                 if len(details)>=number:break
-                texts=card.descendants(control_type="Text")
-                title=texts[0].window_text()
+                title=card.window_text()
                 if card not in clicked:      
                     card=adjust_pos(card)           
                     card.click_input()
@@ -1855,55 +1853,13 @@ class Contacts():
 
 class FriendSettings():
     '''关于好友设置的一些方法'''
-    
-    @staticmethod
-    def add_new_friend(number:str,greetings:str=None,remark:str=None,chat_only:bool=False,is_maximize:bool=None,close_weixin:bool=None):
-        '''
-        该方法用来添加新朋友,不建议频繁使用,会封号!
-        Args:
-            number:微信号或手机号
-            greetings:添加好友时的招呼用语
-            remark:给对方的备注
-            chat_only:朋友权限仅聊天
-            is_maximize:微信界面是否全屏，默认不全屏
-            close_weixin:任务结束后是否关闭微信，默认关闭
-        '''
-        if is_maximize is None:
-            is_maximize=GlobalConfig.is_maximize
-        if close_weixin is None:
-            close_weixin=GlobalConfig.close_weixin
-        add_friend_pane,main_window=Navigator.open_add_friend_panel(is_maximize=is_maximize)
-        search_edit=add_friend_pane.child_window(control_type='Edit')
-        search_edit.set_text('')
-        search_edit.type_keys(number,with_spaces=True)
-        search_edit.type_keys('{ENTER}')
-        contact_profile_view=add_friend_pane.child_window(**Groups.ContactProfileViewGroup)
-        if contact_profile_view.exists(timeout=2):
-            add_to_contact=contact_profile_view.child_window(**Buttons.AddToContactsButton)
-            if add_to_contact.exists(timeout=2):
-                add_to_contact.click_input()
-                verify_friend_window=Tools.move_window_to_center(Window=Windows.VerifyFriendWindow)
-                request_content_edit=verify_friend_window.child_window(control_type='Edit',found_index=0)
-                remark_edit=verify_friend_window.child_window(control_type='Edit',found_index=1)
-                chat_only_group=verify_friend_window.child_window(**Groups.ChatOnlyGroup)
-                confirm_button=verify_friend_window.child_window(**Buttons.ConfirmButton)
-                if greetings is not None:
-                    request_content_edit.set_text(greetings)
-                if remark is not None:
-                    remark_edit.set_text(remark)
-                if chat_only:
-                    chat_only_group.click_input()
-                confirm_button.click_input()
-        add_friend_pane.close()
-        if close_weixin:
-            main_window.close()
 
     @staticmethod
-    def mute_notification(friend:str,mute:int=0,fold_chat:int=0,search_pages:int=None,is_maximize:bool=None,close_weixin:bool=None):
+    def mute_notification(friend:str,state:int=0,fold_chat:int=0,search_pages:int=None,is_maximize:bool=None,close_weixin:bool=None):
         '''该方法用来将好友消息设置为免打扰和折叠聊天,只有在免打扰开启的时候才可以设置折叠聊天
         Args:
             friend:好友备注
-            mute:关闭或设置为消息免打扰,0:关闭消息免打扰,1:开启消息免打扰
+            state:关闭或设置为消息免打扰,0:关闭消息免打扰,1:开启消息免打扰
             fold_chat:是否折叠聊天,0:取消折叠聊天,1:开启折叠聊天
             search_pages:在会话列表中查找好友时滚动列表的次数,默认为5,一次可查询5-12人,为0时,直接从顶部搜索栏搜索好友信息打开聊天界面
             is_maximize:微信界面是否全屏，默认不全屏
@@ -1915,17 +1871,17 @@ class FriendSettings():
             close_weixin=GlobalConfig.close_weixin
         if search_pages is None:
             search_pages=GlobalConfig.search_pages
-        if mute not in {0,1}:
-            raise ValueError('mute的取整为0或1!')
+        if state not in {0,1}:
+            raise ValueError('state的取值为0或1!')
         if fold_chat not in {0,1}:
             raise ValueError('fold_chat的取整为0或1!')
         chatinfo_pane,main_window=Navigator.open_chatinfo(friend=friend,is_maximize=is_maximize,search_pages=search_pages)
         chatinfo_button=main_window.child_window(**Buttons.ChatInfoButton)       
         mute_notification=chatinfo_pane.child_window(**CheckBoxes.MuteNotificationsCheckBox)
         foldchat=chatinfo_pane.child_window(**CheckBoxes.FoldChatCheckBox)
-        if not mute_notification.get_toggle_state() and mute==1:
+        if not mute_notification.get_toggle_state() and state==1:
             mute_notification.click_input()
-        if mute_notification.get_toggle_state() and mute==0:
+        if mute_notification.get_toggle_state() and state==0:
             mute_notification.click_input()
         if foldchat.exists(timeout=0.1):
             if fold_chat==1 and not foldchat.get_toggle_state():
@@ -2078,36 +2034,6 @@ class FriendSettings():
         main_window.child_window(**Buttons.ChatInfoButton).click_input()
         if close_weixin:
             main_window.close()
-
-    @staticmethod
-    def delete_friend(friend:str,clear_chat_history:int=1,search_pages:int=None,is_maximize:bool=None,close_weixin:bool=None):
-        '''该方法用来删除好友
-        Args:
-            friend:好友备注
-            clear_chat_history:删除好友时是否勾选清空聊天记录,1清空,0不清空
-            search_pages:在会话列表中查找好友时滚动列表的次数,默认为5,一次可查询5-12人,为0时,直接从顶部搜索栏搜索好友信息打开聊天界面
-            is_maximize:微信界面是否全屏，默认不全屏
-            close_weixin:任务结束后是否关闭微信，默认关闭 
-        '''
-        if is_maximize is None:
-            is_maximize=GlobalConfig.is_maximize
-        if close_weixin is None:
-            close_weixin=GlobalConfig.close_weixin
-        if clear_chat_history not in {0,1}:
-            raise ValueError('clear_chat_history的取整为0或1!')
-        profile_pane,main_window=Navigator.open_friend_profile(friend=friend,is_maximize=is_maximize,search_pages=search_pages)
-        more_button=profile_pane.child_window(**Buttons.MoreButton)
-        more_button.click_input()
-        pyautogui.press('down',presses=6)
-        pyautogui.press('enter')
-        check_box=profile_pane.child_window(title='',control_type='CheckBox')
-        if not clear_chat_history:
-            check_box.click_input()
-        delete_button=profile_pane.child_window(**Buttons.DeleteButton)
-        delete_button.click_input()
-        main_window.child_window(**Buttons.ChatInfoButton).click_input()
-        if close_weixin:
-            main_window.close()
     
     @staticmethod
     def block_friend(friend:str,state:int=0,search_pages:int=None,is_maximize:bool=None,close_weixin:bool=None):
@@ -2146,14 +2072,13 @@ class FriendSettings():
             main_window.close()
     
     @staticmethod
-    def change_remark(friend:str,remark:str,description:str=None,phoneNum:str=None,clear_phoneNum:bool=False,search_pages:int=None,is_maximize:bool=None,close_weixin:bool=None):
+    def change_remark(friend:str,remark:str,description:str=None,phoneNum:str=None,search_pages:int=None,is_maximize:bool=None,close_weixin:bool=None):
         '''该方法用来修改好友备注,描述,电话号码等内容
         Args:
             friend:好友备注
             remark:待修改的备注
             description:对好友的描述
             phoneNum:电话号码
-            clear_phoneNum:清空之前所有的电话号码
             search_pages:在会话列表中查找好友时滚动列表的次数,默认为5,一次可查询5-12人,为0时,直接从顶部搜索栏搜索好友信息打开聊天界面
             is_maximize:微信界面是否全屏，默认不全屏
             close_weixin:任务结束后是否关闭微信，默认关闭 
@@ -2173,24 +2098,19 @@ class FriendSettings():
         else:
             remarkAndtag_window=main_window.window(**Windows.EditContactWindow)
         remark_edit=remarkAndtag_window.child_window(control_type='Edit',found_index=0)
-        clearPhoneNum_buttons=remarkAndtag_window.descendants(**Buttons.ClearPhoneNumButton)
-        if clearPhoneNum_buttons and clear_phoneNum:
-            for button in clearPhoneNum_buttons:
-                button.click_input()
         if isinstance(phoneNum,str):
             addphone_button=remarkAndtag_window.child_window(**Buttons.AddPhoneNumButon)
             addphone_button.click_input()
             remarkAndtag_window.child_window(control_type='Edit',found_index=1).set_text(phoneNum)
         if isinstance(description,str):
-            description_edit=remarkAndtag_window.child_window(control_type='Edit',found_index=2)
+            description_edit=remarkAndtag_window.child_window(control_type='Edit',class_name='mmui::XValidatorTextEdit')
             description_edit.set_text(description)
         addphone_button=remarkAndtag_window.child_window(**Buttons.AddPhoneNumButon)
         remark_edit.set_text(remark)
         confirm_button=remarkAndtag_window.child_window(**Buttons.FinishButton)
         confirm_button.click_input()
         main_window.child_window(**Buttons.ChatInfoButton).click_input()
-        if close_weixin:
-            main_window.close()
+        if close_weixin:main_window.close()
     
     @staticmethod
     def get_common_groups(friend:str,search_pages:int=None,is_maximize:bool=None,close_weixin:bool=None)->list[str]:
@@ -2559,12 +2479,9 @@ class Files():
         chatfile_window=Navigator.open_chatfiles(is_maximize=is_maximize,close_weixin=close_weixin)
         empty_button=chatfile_window.child_window(**Buttons.EmptyButton)
         if empty_button.exists(timeout=0.1):empty_button.click_input()
-        sender_item=chatfile_window.child_window(**ListItems.SenderListItem)
-        sender_item.click_input()
-        search_button=chatfile_window.child_window(title='',control_type='Button',class_name='mmui::XButton')
-        search_button.click_input()
-        SystemSettings.copy_text_to_clipboard(friend)
-        pyautogui.hotkey('ctrl','v')
+        chatfile_window.child_window(**ListItems.SenderListItem).click_input()
+        chatfile_window.child_window(title='搜索',control_type='Button',class_name='mmui::XButton').click_input()
+        chatfile_window.child_window(control_type='Edit',found_index=0).set_text(friend)
         fileList=chatfile_window.child_window(**Lists.FileList)
         if fileList.exists(timeout=0.2):
             first_item=fileList.children(control_type='ListItem')[0]
@@ -2817,51 +2734,50 @@ class Moments():
         post_button=publish_panel.child_window(**Buttons.PostButton)
         post_button.click_input()
     
-    @staticmethod
-    def post_notes(content:str=None,files:list[str]=[],text:str=None,is_maximize:bool=None,close_weixin:bool=None):
-        '''该方法用来新建笔记然后将笔记发布到朋友圈
-        Args:
-            content:笔记内容文本内容
-            files:任何类型文件的路径列表,注意单个文件大小不要超过100MB,否则无法粘贴到笔记中
-            text:发布到朋友圈时的文本
-            is_maximize:微信界面是否全屏，默认不全屏
-            close_weixin:任务结束后是否关闭微信，默认关闭
-        '''
-        if is_maximize is None:
-            is_maximize=GlobalConfig.is_maximize
-        if close_weixin is None:
-            close_weixin=GlobalConfig.close_weixin
-        if files:            
-            files=[file for file in files if os.path.isfile(file)]
-            files=[file for file in files if 0<os.path.getsize(file)<104857600]#0到100mb之间的文件才可以粘贴到笔记中
-        if content is None and not files:
-            raise ValueError(f'笔记中文本或文件至少要有一个!')
-        note_window=Navigator.open_note(is_maximize=is_maximize,close_weixin=close_weixin)
-        edit_area=note_window.child_window(control_type='Edit')
-        edit_area.set_text(content)
-        if files:
-            SystemSettings.copy_files_to_clipboard(files)
-            pyautogui.hotkey('ctrl','v')
-        edit_area.click_input()
-        pyautogui.hotkey('ctrl','s')
-        time.sleep(5)#等待保存
-        Tools.cancel_pin(note_window)
-        container=note_window.child_window(auto_id='mainContainer')
-        MoreButtonPos=MousePos(container).MoreButtonPos
-        mouse.click(coords=MoreButtonPos)
-        pyautogui.press('up',presses=2)
-        pyautogui.press('enter')
-        publish_panel=note_window.child_window(**Windows.SnsPublishWindow)
-        publish_panel.wait(wait_for='ready',timeout=3)
-        publish_panel.restore()
-        if text:
-            text_input=publish_panel.child_window(**Edits.SnsEdit)
-            text_input.click_input()
-            text_input.set_text(text)
-        note_window.close()
-        post_button=publish_panel.child_window(**Buttons.PostButton)
-        post_button.click_input()
-       
+    # @staticmethod
+    # def post_notes(content:str=None,files:list[str]=[],text:str=None,is_maximize:bool=None,close_weixin:bool=None):
+    #     '''该方法用来新建笔记然后将笔记发布到朋友圈
+    #     Args:
+    #         content:笔记内容文本内容
+    #         files:任何类型文件的路径列表,注意单个文件大小不要超过100MB,否则无法粘贴到笔记中
+    #         text:发布到朋友圈时的文本
+    #         is_maximize:微信界面是否全屏，默认不全屏
+    #         close_weixin:任务结束后是否关闭微信，默认关闭
+    #     '''
+    #     if is_maximize is None:
+    #         is_maximize=GlobalConfig.is_maximize
+    #     if close_weixin is None:
+    #         close_weixin=GlobalConfig.close_weixin
+    #     if files:            
+    #         files=[file for file in files if os.path.isfile(file)]
+    #         files=[file for file in files if 0<os.path.getsize(file)<104857600]#0到100mb之间的文件才可以粘贴到笔记中
+    #     if content is None and not files:
+    #         raise ValueError(f'笔记中文本或文件至少要有一个!')
+    #     note_window=Navigator.open_note(is_maximize=is_maximize,close_weixin=close_weixin)
+    #     edit_area=note_window.child_window(control_type='Edit')
+    #     edit_area.set_text(content)
+    #     if files:
+    #         SystemSettings.copy_files_to_clipboard(files)
+    #         pyautogui.hotkey('ctrl','v')
+    #     edit_area.click_input()
+    #     pyautogui.hotkey('ctrl','s')
+    #     time.sleep(5)#等待保存
+    #     Tools.cancel_pin(note_window)
+    #     container=note_window.child_window(auto_id='mainContainer')
+    #     MoreButtonPos=MousePos(container).MoreButtonPos
+    #     mouse.click(coords=MoreButtonPos)
+    #     pyautogui.press('up',presses=2)
+    #     pyautogui.press('enter')
+    #     publish_panel=note_window.child_window(**Windows.SnsPublishWindow)
+    #     publish_panel.wait(wait_for='ready',timeout=3)
+    #     publish_panel.restore()
+    #     if text:
+    #         text_input=publish_panel.child_window(**Edits.SnsEdit)
+    #         text_input.click_input()
+    #         text_input.set_text(text)
+    #     note_window.close()
+    #     post_button=publish_panel.child_window(**Buttons.PostButton)
+    #     post_button.click_input()
 
     @staticmethod
     def dump_recent_posts(recent:Literal['Today','Yesterday','Week','Month']='Today',number:int=None,with_name:bool=False,save_detail:bool=False,target_folder:str=None,is_maximize:bool=None,close_weixin:bool=None)->list[dict]:
@@ -3167,7 +3083,7 @@ class Moments():
                 PostDetailVideoClickPos=MousePos(content_listitem).PostDetailVideoClickPos
                 mouse.right_click(coords=PostDetailVideoPos)
                 xmenu=desktop.window(**Windows.XMenu)
-                if not xmenu.exists(timeout=1,retry_interval=0.1):xmenu=moments_window.child_window(*Windows.XMenu)
+                if not xmenu.exists(timeout=1,retry_interval=0.1):xmenu=moments_window.child_window(**Windows.XMenu)
                 is_download=xmenu.child_window(**MenuItems.AddToFavoritesMenuItem).exists(timeout=0.1)
                 mouse.click(coords=PostDetailVideoClickPos)
                 mouse.double_click(coords=PostDetailVideoClickPos)
@@ -3242,9 +3158,9 @@ class Moments():
         contain_image_pattern=Regex_Patterns.Contain_Images_pattern#朋友圈包含1~9张图片
         not_contents=['mmui::AlbumBaseCell','mmui::AlbumTopCell']#置顶内容不需要
         image_preview_window=desktop.window(**Windows.ImagePreviewWindow)
-        moments_window,main_window=Navigator.open_friend_moments(friend=friend,is_maximize=is_maximize,search_pages=search_pages)
+        moments_window,main_window,seperate=Navigator.open_friend_moments(friend=friend,is_maximize=is_maximize,search_pages=search_pages)
         Tools.cancel_pin(main_window)
-        Tools.cancel_pin(moments_window)
+        if seperate:Tools.cancel_pin(moments_window)
         backbutton=moments_window.child_window(**Buttons.BackButton)
         moments_list=moments_window.child_window(**Lists.MomentsList)
         sns_detail_list=moments_window.child_window(**Lists.SnsDetailList)
@@ -3270,13 +3186,11 @@ class Moments():
                         moments_list.wait(wait_for='ready',timeout=1)
                         if Tools.is_sns_at_bottom(moments_list,selected[0]):
                             break  
-        if version.Version(GlobalConfig.Version)<=version.parse('4.1.8'):
-            moments_window.close()
+        if seperate:moments_window.close()
         else:
             close_button=main_window.child_window(**Buttons.CloseButton)
             close_button.click()
-        if close_weixin:
-            main_window.close()
+        if close_weixin:main_window.close()
         return posts
 
     @staticmethod
@@ -3357,7 +3271,7 @@ class Moments():
         sns_detail_pattern=Regex_Patterns.Snsdetail_Timestamp_pattern#朋友圈好友发布内容左下角的时间戳pattern
         contain_image_pattern=Regex_Patterns.Contain_Images_pattern#朋友圈包含1~9张图片
         not_contents=['mmui::AlbumBaseCell','mmui::AlbumTopCell']#置顶内容不需要
-        moments_window,main_window=Navigator.open_friend_moments(friend=friend,is_maximize=is_maximize,search_pages=search_pages)
+        moments_window,main_window,seperate=Navigator.open_friend_moments(friend=friend,is_maximize=is_maximize,search_pages=search_pages)
         backbutton=moments_window.child_window(**Buttons.BackButton)
         moments_list=moments_window.child_window(**Lists.MomentsList)
         sns_detail_list=moments_window.child_window(**Lists.SnsDetailList)
@@ -3381,8 +3295,7 @@ class Moments():
                         moments_list.wait(wait_for='ready',timeout=1)
                         if Tools.is_sns_at_bottom(moments_list,selected[0]):
                             break
-        if version.Version(GlobalConfig.Version)<=version.parse('4.1.8'):
-            moments_window.close()
+        if seperate:moments_window.close()
         else:
             close_button=main_window.child_window(**Buttons.CloseButton)
             close_button.click()
@@ -3438,7 +3351,7 @@ class Messages():
                 pyautogui.hotkey('ctrl','v',_pause=False)
                 time.sleep(send_delay)
                 pyautogui.hotkey('alt','s',_pause=False)
-                warn(message=f"微信消息字数上限为2000,超过2000字部分将被省略,该条长文本消息已为你转换为txt发送",category=LongTextWarning)
+                warn(message=f"微信消息字数上限为2000,超过2000字部分将被省略,该条长文本消息已转换为txt发送",category=LongTextWarning)
         if close_weixin:
             main_window.close()
     
@@ -3689,7 +3602,7 @@ class Messages():
     
     #session_pick_window中使用ui自动化选择2个以上好友时微信会莫名奇妙白屏卡死，所以先暂时不实现这个方法了
     # @staticmethod
-    # def forward_message(friends:list[str],message:str,clear:bool=None,
+    # def forward_message(friends:list[str],message:str,
     #     send_delay:float=None,is_maximize:bool=None,close_weixin:bool=None)->None:
      
     #     if is_maximize is None:
@@ -3698,8 +3611,6 @@ class Messages():
     #         send_delay=GlobalConfig.send_delay
     #     if close_weixin is None:
     #         close_weixin=GlobalConfig.close_weixin
-    #     if clear is None:
-    #         clear=GlobalConfig.clear
     #     if len(friends)<2:
     #         raise ValueError(f'friends数量不足2,无法转发消息!')
     #     def session_picker():
@@ -3719,8 +3630,6 @@ class Messages():
     #     chat_list=main_window.child_window(**Lists.FriendChatList)
     #     if not edit_area.exists(timeout=0.1):
     #         raise NotFriendError(f'非正常好友,无法发送消息')
-    #     if clear:
-    #         edit_area.set_text('')
     #     if len(message)==0:
     #         main_window.close()
     #         raise ValueError
@@ -4172,94 +4081,6 @@ class Messages():
             print(f"你与{friend}无聊天图片与视频,未能保存!")
         if saved_num<number and saved_num!=0:
             print(f"你与{friend}的聊天图片与视频不足{number},已为你保存全部的{saved_num}张图片与视频")
-  
-    @staticmethod
-    def accept_group_invitation(friend:str,number:int,max_num:int=100,is_maximize:bool=None,close_weixin:bool=None,search_pages:int=None)->None:
-        '''
-        该方法用来从聊天记录链接中查找入群邀请并加入
-        Args:
-            number:群聊邀请链接的数量
-            max_num:在链接中查找入群邀请时的历史记录的最大遍历条数
-            search_pages:在会话列表中查找好友时滚动列表的次数,默认为5,一次可查询5-12人,当search_pages为0时,直接从顶部搜索栏法搜索好友信息打开聊天界面
-            is_maximize:微信界面是否全屏,默认全屏。
-            close_wechat:任务结束后是否关闭微信,默认关闭
-        Returns:
-            joined_num:实际加入的数量
-        '''
-        if is_maximize is None:
-            is_maximize=GlobalConfig.is_maximize
-        if close_weixin is None:
-            close_weixin=GlobalConfig.close_weixin
-        if search_pages is None:
-            search_pages=GlobalConfig.search_pages
-
-        def click_cardLink(listitem):
-            sign='无法加入'
-            listitem.double_click_input()
-            try:
-                group_invitation_pane=desktop.window(**Panes.GroupInvitationPane)
-                group_invitation_pane.restore()
-                time.sleep(3)
-                join_group_button=group_invitation_pane.child_window(**Buttons.JoinGroupButton)
-                invitation_sent_text=group_invitation_pane.child_window(**Texts.InvitationSentText)
-                invitation_expired_text=group_invitation_pane.child_window(**Texts.InvitationExpiredText)
-                if invitation_sent_text.exists(timeout=0.1):
-                    sign='邀请由自己发送,已加入该群'
-                    group_invitation_pane.close()
-                if invitation_expired_text.exists(timeout=0.1):
-                    sign='邀请已过期'
-                    group_invitation_pane.close()
-                if join_group_button.exists(timeout=0.1):
-                    join_group_button.click_input()
-                    sign='成功入群'
-            except Exception:
-                sign='网络异常,未能正确打开群聊邀请界面'
-                group_invitation_pane.close()
-            return sign
-        
-        checked_num=0
-        joined_num=0
-        results=[]
-        invitation_text='邀请你加入群聊'
-        Timestamp_pattern=re.compile(r'(?<=\s)(\d{2}/\d{1,2}/\d{1,2}|\d{1,2}/\d{1,2}|星期\w|昨天|\d{2}:\d{2})$')
-        chat_history_window=Navigator.open_chat_history(friend=friend,TabItem='链接',search_pages=search_pages,is_maximize=is_maximize,close_weixin=close_weixin)
-        Tools.cancel_pin(chat_history_window)#取消聊天记录框置顶,不然入群邀请窗口只能在聊天记录窗口底部
-        chat_history_list=chat_history_window.child_window(**Lists.ChatHistoryList)
-        if not chat_history_list.exists(timeout=1):
-            warn(message=f"你与{friend}的聊天记录为空,无法获取入群链接",category=NoChatHistoryWarning)
-            chat_history_window.close()
-            return [],[]
-        search_edit=chat_history_window.child_window(control_type='Edit')
-        search_edit.set_text(invitation_text)
-        win32gui.SendMessage(chat_history_window.handle,win32con.WM_SYSCOMMAND,win32con.SC_MAXIMIZE,0)
-        scrollable=Tools.is_scrollable(chat_history_list)
-        if not scrollable:
-            for listitem in chat_history_list.children(control_type='ListItem'):
-                title=Timestamp_pattern.sub('',listitem.window_text()).strip()
-                if title==invitation_text:
-                    sign=click_cardLink(listitem)
-                    results.append(sign)
-        else:
-            current_item=chat_history_list.children(control_type='ListItem')[0]
-            while checked_num<max_num:
-                next_item=Tools.get_next_item(chat_history_list,current_item)
-                if next_item is None:
-                    pyautogui.press('pagedown',interval=0.5)
-                    chat_history_list=chat_history_window.child_window(**Lists.ChatHistoryList)
-                    next_item=Tools.get_next_item(chat_history_list,current_item)
-                if next_item is None:#到达底部
-                    break
-                sign=click_cardLink(current_item)
-                results.append(sign)
-                if sign=='成功入群':
-                    joined_num+=1
-                if joined_num>=number:
-                    break
-                current_item=next_item
-                checked_num+=1
-        chat_history_list.type_keys('{HOME}')
-        chat_history_window.close()
-        return results
 
 
 class Monitor():

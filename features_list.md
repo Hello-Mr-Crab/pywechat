@@ -1,33 +1,25 @@
-# feature_list
+# feature_list/src
 
-## Changed
+## Fixed
 
 | 位置 | 修改内容 |
 | :--- | :--- |
-| \src\pyweixin\WeChatAuto.py\Class Messages pull_messages | **新的聊天列表消息导出方式,更快更稳定** |
-| \src\pyweixin\WeChatAuto.py\Class Messages dump_chat_history | **新的聊天记录消息导出方式，更快更稳定** |
-| \src\pyweixin\WeChatAuto.py\Class Contacts check_my_info | **增加保存头像选项** |
-| \src\pyweixin\WeChatAuto.py\Class Contacts get_friend_profile | **增加保存头像选项** |
-| \src\pyweixin\WeChatAuto.py\Class Collections collect_offAcc_articles | **修改公众号链接获取方式** |
-| \src\pyweixin\WeChatAuto.py\Class Messages send_messages_to_friend | **移除clear参数** |
-| \src\pyweixin\WeChatAuto.py\Class Messages send_messages_to_friends | **移除clear参数** |
-| \src\pyweixin\WeChatAuto.py\Class Messages send_files_to_friend | **移除clear参数** |
-| \src\pyweixin\WeChatAuto.py\Class Messages send_files_to_friends | **移除clear参数** |
-| \src\pyweixin\WeChatAuto.py\Class Messages send_audios_to_friend | **支持多版本不同UI发送语音** |
-| \src\pyweixin\WeChatAuto.py\Class Messages message_chain | **适配不同版本下的群内消息接龙** |
-| \src\pyweixin\WeChatAuto.py\Class Messages pull_messages | **考虑消息少,数量多,遍历到顶的情况** |
-| \src\pyweixin\utils.py\traverse_messages | **考虑消息少,数量多,遍历到顶的情况** |
+| \src\pyweixin\WeChatTools.py\Class Navigator open_channels | **适配不同版本的视频号窗口打开方式** |
+| \src\pyweixin\WeChatTools.py\Class Navigator open_search | **适配不同版本的搜一搜窗口打开方式** |
+| \src\pyweixin\WeChatTools.py\Class Navigator open_miniprogram_panel | **适配不同版本的小程序面板窗口打开方式** |
+| \src\pyweixin\WeChatTools.py\Class Navigator search_channels | **适配不同版本的视频号搜索方式** |
+| \src\pyweixin\WeChatTools.py\Class Navigator search_miniprogram | **适配不同版本的小程序搜索方式** |
+| \src\pyweixin\WeChatTools.py\Class Navigator send_official_account | **适配不同版本的公众号搜索方式** |
+| \src\pyweixin\WeChatTools.py\Class Navigator open_chat_history | **适应不同版本聊天记录窗口打开方式** |
+| \src\pyweixin\WeChatTools.py\Class Navigator open_friend_moments | **适配好友朋友圈窗口独立显示时的情况** |
+| \src\pyweixin\WeChatTools.py\Class Tools where_userlib_folder | **修复拿不到userlib文件夹路径问题** |
+| \src\pyweixin\WeChatAuto.py\Class FriendSettings change_remark | **修复无法修改好友备注和描述的问题** |
 
-## Add
+## Remove
 
-| 位置 | 修改内容 |
-| :-- | :-- |
-| \src\pyweixin\Config.py\Class globalConfig\ _adjust_window_size | 自动调整**GlobalConfig.window_size**微信窗口大小 |
-| \src\pyweixin\utils.py\get_focused_item\ | 获取全局键盘焦点元素的方式 |
-| \src\pyweixin\utils.py\traver_chatList\ | 新的遍历消息列表方式 |
-| \src\pyweixin\utils.py\traver_chatHistoryList\ | 新的遍历聊天记录列表方式 |
-| \src\pyweixin\utils.py\parse_message\ | 新的解析聊天列表内的消息方式 |
-| \src\pyweixin\utils.py\parse_message\ | 新的解析聊天记录列表内的消息方式 |
+| \src\pyweixin\WeChatAuto.py\Class FriendSettings add_new_friend | **移除添加好友方法(具有风险的方法不做)** |
+| \src\pyweixin\WeChatAuto.py\Class FriendSettings delete_friend | **移除删除好友方法(具有风险的方法不做)** |
+| \src\pyweixin\WeChatAuto.py\Class Moments post_notes | **新版笔记窗口变化较大,不再支持该方法** |
 
 ## ToDo
 

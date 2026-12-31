@@ -85,6 +85,32 @@ python scripts/check_running_state.py
 
 ---
 
+## 微信窗口截图与视觉核对
+
+用户授权查看微信且需要截图、核对界面、截取聊天区域时，默认使用 `scripts/weixin_capture.py`。需要 Windows 10 1607 及以上版本、Python 3.10+、Pillow 和 psutil。
+
+1. 从已确认的微信目标顶层窗口取得 HWND 和 PID。先核实当前会话名称，弹窗和独立聊天窗口要各自确认。不要根据前台窗口或屏幕位置猜测。
+2. 在技能目录运行下方命令。使用本次专用的 PNG 路径，只有退出码为 0 才能打开结果。
+
+```powershell
+python -B scripts/weixin_capture.py $hwnd .\capture.png --pid $targetPid
+```
+
+Python 脚本按下文配置 scripts 路径后调用：
+
+```python
+from weixin_capture import capture_weixin, save_png
+
+with capture_weixin(hwnd, expected_pid=target_pid) as image:
+    save_png(image, "capture.png")
+```
+
+- 入口校验 Weixin.exe 和指定 PID，底层 `scripts/window_capture.py` 核对 HWND、PID、线程及尺寸，截图子进程限时 8 秒。局部裁剪使用相对整窗左上角的物理像素。
+- 最小化、隐藏、超时、身份不符、空白或纯色等异常时停止，说明原因。不得用桌面截图、ImageGrab、capture_as_image、前台窗口或旧文件代替，也不要绕过微信入口或关闭纯色检查。
+- 核对画面中的会话名称和所需内容。遇到旧帧、缺画、会话不符或无法确认时停止，不以截图成功作为送达证明。截图不代表获得发送或转发授权。
+
+---
+
 ## Import List
 
 | 模块 | 类 | 说明 |

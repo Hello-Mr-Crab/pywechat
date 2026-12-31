@@ -225,7 +225,7 @@ def get_new_message_num(main_window:WindowSpecification=None,is_maximize:bool=No
         close_weixin=GlobalConfig.close_weixin
     if main_window is None:
         main_window=Navigator.open_weixin(is_maximize=is_maximize)
-    weixin_button=main_window.child_window(auto_id="MainView.main_tabbar", control_type="ToolBar").children()[0]
+    weixin_button=main_window.child_window(**Buttons.WeixinButton)
     #左上角微信按钮的红色消息提示(\d+条新消息)在FullDescription属性中,
     #只能通过id来获取,id是30159，之前是30007,可能是qt组件映射关系不一样
     full_desc=weixin_button.element_info.element.GetCurrentPropertyValue(30159)
@@ -347,10 +347,9 @@ def parse_chat_history(details:list[tuple[str,str,str]])->tuple[list,list,list,l
     for text,sender,class_name in details:
         timestamp=timestamp_pattern.search(text).group(0) if timestamp_pattern.search(text) else '红包或转账(无法获取时间戳)'
         content=timestamp_pattern.sub('',text).strip()
-        if class_name=='mmui::ChatTextItemView':
-            message_type='文本'
-        if class_name=='mmui::ChatPersonalCardItemView':
-            message_type='好友名片'
+        if class_name=='mmui::ChatVoiceItemView':message_type='语音'
+        if class_name=='mmui::ChatTextItemView':message_type='文本'
+        if class_name=='mmui::ChatPersonalCardItemView':message_type='好友名片'
         if class_name=='mmui::ChatImageItemView':message_type='图片'
         if class_name=='mmui::ChatBubbleReferItemView':
             if content.startswith(image_label):message_type='图片'
@@ -416,7 +415,7 @@ def parse_messages(details:list[tuple[str,str,str]])->tuple[list,list,list]:
         senders.append(sender)
         contents.append(content)
         message_types.append(message_type)
-    return contents,senders,message_types
+    return senders,contents,message_types
 
 def traverse_chatHistoryList(chat_history_window:WindowSpecification,number:int,
 )->list[tuple[str,str,str]]:
@@ -431,12 +430,13 @@ def traverse_chatHistoryList(chat_history_window:WindowSpecification,number:int,
     classnames=[]
     texts=[]
     runtime_ids=[]
+    SystemInfo={'mmui::ChatItemView','mmui::ChatSystemInfoItemView'}
     chat_history_list=chat_history_window.child_window(**Lists.ChatHistoryList)
     Tools.activate_chatHistoryList(chat_history_list)
     pyautogui.press('up',presses=2)#到顶部让focused_item是头像按钮
     while len(texts)<number:
         focused_item=get_focused_element()
-        if focused_item is not None and focused_item.class_name()!='mmui::ChatItemView':#不包含撤回消息,新人进群这种系统消息
+        if focused_item is not None and focused_item.class_name() not in SystemInfo:#不包含撤回消息,新人进群这种系统消息
             ############判断是否到底的逻辑
             runtime_ids.append(focused_item.element_info.runtime_id)
             if len(runtime_ids)>2 and runtime_ids[-1]==runtime_ids[-2]:

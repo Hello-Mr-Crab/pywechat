@@ -50,10 +50,14 @@ class Button_Control():
     def __init__(self,language=language,Version=Version):
         self.language=language
         self.Version=Version
-        self.WeixinButton={'control_type':'Button','found_index':0}#主界面下的第一个按钮,侧边栏的微信按钮
         self.SubScribeButton={'title':'关注','control_type':'Button'}#公众号窗口内的关注按钮
+        self.ContactHeadButon={'control_type':'Button','class_name':'mmui::ContactHeadView'}#头像按钮
         if self.language=='简体中文':
+            self.WeixinButton={'control_type':'Button','title':'微信'}#主界面侧边栏的微信按钮
             self.CloseButton={'title':'关闭','class_name':'ImageButton','control_type':'Button','found_index':0}#4.15以上版本微信打开好友朋友圈时窗口合并到右侧需要点击关闭一下
+            self.ChannelButton={'title':'视频号','class_name':'mmui::XTabBarItem'}#旧版本4.1.9以下的版本左侧的视频号按钮
+            self.SearchButton={'title':'搜一搜','class_name':'mmui::XTabBarItem'}#旧版本4.1.9以下的版本左侧的搜一搜按钮
+            self.MiniProgramButton={'title':'小程序','class_name':'mmui::XTabBarItem'}#旧版本4.1.9以下的版本左侧的搜一搜按钮
             self.HomePageButton={'title':'公众号主页','control_type':'Button'}#公众号主页内右上角的公众号主页按钮
             self.OpenButton={'title':'拆开','control_type':'Button'}#微信红包拆开按钮
             self.SaveButton={'title':'保存','control_type':'Button'}#聊天记录界面内选中后的保存按钮
@@ -113,9 +117,15 @@ class Button_Control():
             self.VerifyNowButton={'title':'前往验证','control_type':'Button'}#通讯录新朋友界面中前往验证按钮
             self.MomentsButton={'title':'朋友圈','control_type':'Button','auto_id':'button'}#好友个人简介界面内的朋友圈按钮(不是主页左侧的)
             self.FinishButton={'title':'完成','control_type':'Button'}#完成按钮
+            if version.parse(self.Version)>=version.parse('4.1.12'):
+                self.MiniProgramButton={'title':'小程序','control_type':'Button','class_name':'mmui::XTabBarItem'}#主界面左侧的小程序面板按钮
             if version.parse(self.Version)<=version.parse('4.1.7'):
                 self.VoiceCallButton={'control_type':'Button','title':'语音聊天'}#语音聊天
         if self.language=='English':
+            self.ChannelButton={'title':'Channels','class_name':'mmui::XTabBarItem'}#旧版本4.1.9以下的版本左侧的视频号按钮
+            self.WeixinButton={'control_type':'Button','title':'Weixin'}#主界面侧边栏的微信按钮
+            self.SearchButton={'title':'Search','class_name':'mmui::XTabBarItem'}#旧版本4.1.9以下的版本左侧的搜一搜按钮
+            self.MiniProgramButton={'title':'Mini Programs Panel','class_name':'mmui::XTabBarItem'}#旧版本4.1.9以下的版本左侧的搜一搜按钮
             self.CloseButton={'title':'Close','class_name':'ImageButton','control_type':'Button','found_index':0}#4.15以上版本微信打开好友朋友圈时窗口合并到右侧需要点击关闭一下
             self.OpenButton={'title':'Open','control_type':'Button'}#微信红包拆开按钮
             self.SaveButton={'title':'Save','control_type':'Button'}#聊天记录界面内选中后的保存按钮
@@ -123,8 +133,8 @@ class Button_Control():
             self.SendAudioButon={'title_re':'Send Voice','control_type':'Button'}#微信底部发送语音按钮
             self.AddButton={'title':'Add','control_type':'Button'}#通讯录管理点击新建标签后右侧的添加按钮
             self.AddRemarkButton={'control_type':'Button','title':'添加备注名'}#通讯录好友详情面板没有备注时的添加备注名按钮
-            self.AddPhoneNumButon={'control_type':'Button','title':'Add Mobile'}#修改好友备注内的添加电话按钮
-            self.ClearPhoneNumButton={'control_type':'Button','title':'DeleteMobile'}#修改好友备注内的删除电话按钮
+            self.AddPhoneNumButon={'control_type':'Button','title_re':'Add [Mm]obile'}#修改好友备注内的添加电话按钮
+            self.ClearPhoneNumButton={'control_type':'Button','class_name':'mmui::XHBoxView'}#修改好友备注内的删除电话按钮
             self.QuickActionsButton={'control_type':'Button','title':'Shortcuts'}#主界面+号按钮
             self.OffLineButton={'title':'Network unavailable','control_type':'Button'}#网络不好时,微信顶部的按钮
             self.SendButton={'control_type':'Button','title':'send'}#发送按钮
@@ -174,7 +184,13 @@ class Button_Control():
             self.VerifyNowButton={'title':'Verify Now','control_type':'Button'}#通讯录新朋友界面中前往验证按钮
             self.SolitaireButton={'title':'Create Group Note','control_type':'Button'}#接龙窗口内的发起接龙按钮
             self.MomentsButton={'title':'Moments','control_type':'Button','auto_id':'button'}#好友个人简介界面内的朋友圈按钮(不是主页左侧的)
+            if version.parse(self.Version)>=version.parse('4.1.12'):
+                self.MiniProgramButton={'title':'Mini Programs','control_type':'Button','class_name':'mmui::XTabBarItem'}#主界面左侧的小程序面板按钮
         if self.language=='繁體中文':
+            self.SearchButton={'title':'搜一搜','class_name':'mmui::XTabBarItem'}#旧版本4.1.9以下的版本左侧的搜一搜按钮
+            self.ChannelButton={'title':'视频号','class_name':'mmui::XTabBarItem'}#旧版本4.1.9以下的版本左侧的视频号按钮
+            self.MiniProgramButton={'title':'小程式面板','control_type':'Button','class_name':'mmui::XTabBarItem'}#旧版本4.1.9以下的版本左侧的搜一搜按钮
+            self.WeixinButton={'control_type':'Button','title':'微信'}#主界面侧边栏的微信按钮
             self.CloseButton={'title':'關閉','class_name':'ImageButton','control_type':'Button','found_index':0}#4.15以上版本微信打开好友朋友圈时窗口合并到右侧需要点击关闭一下
             self.HomePageButton={'title':'官方賬號首頁','control_type':'Button'}#公众号主页内右上角的公众号主页按钮
             self.OpenButton={'title':'拆开','control_type':'Button'}#微信红包拆开按钮
@@ -234,6 +250,8 @@ class Button_Control():
             self.VerifyNowButton={'title':'前往驗證','control_type':'Button'}#通讯录新朋友界面中前往验证按钮
             self.SolitaireButton={'title':'發起接龍','control_type':'Button'}#接龙窗口内的发起接龙按钮
             self.MomentsButton={'title':'朋友圈','control_type':'Button','auto_id':'button'}#好友个人简介界面内的朋友圈按钮(不是主页左侧的)  
+            if version.parse(self.Version)>=version.parse('4.1.12'):
+                self.MiniProgramButton={'title':'小程式','control_type':'Button','class_name':'mmui::XTabBarItem'}#主界面左侧的小程序面板按钮
 
 class CheckBox_Control():
     def __init__(self,language=language,Version=Version):
@@ -255,7 +273,7 @@ class CheckBox_Control():
             self.DontShowOthersCheckBox={'control_type':'CheckBox','title':'Hide My Posts'}#不让他看
             self.DontSeeOthersCheckBox={'control_type':'CheckBox','title':'Hide Their Posts'}#不看他
             self.OnScreenNamesCheckBox={'title':'On-Screen Names','control_type':'CheckBox'}#显示群成员昵称
-            self.MuteNotificationsCheckBox={'title':'Mure Notifications','control_type':'CheckBox'}#消息免打扰
+            self.MuteNotificationsCheckBox={'title':'Mute Notifications','control_type':'CheckBox'}#消息免打扰
             self.PinChatCheckBox={'title':'Sticky','control_type':'CheckBox'}#置顶聊天
             self.FoldChatCheckBox={'title':'Minimize Group','control_type':'CheckBox'}#折叠聊天
             self.newMessageAlertCheckBox={'title':'New Message Alert Sound','control_type':'CheckBox'}#微信设置/通知界面内的新消息通知声音
@@ -355,6 +373,7 @@ class Independent_window_Control():
             self.MiniProgramWindow={'title':'微信','class_name':'Chrome_WidgetWin_0','found_index':0}#小程序面板窗口
             self.SearchWindow={'title':'微信','class_name':'Chrome_WidgetWin_0','found_index':0}#搜一搜窗口
             self.ChannelsWindow={'title':'微信','class_name':'Chrome_WidgetWin_0','found_index':0}#视频号窗口
+            self.OfficialAccountWindow={'title':'微信','class_name':'Chrome_WidgetWin_0','found_index':0}#公众号窗口
             self.NoteWindow={'title':'笔记','class_name':'FavNoteWnd','framework_id':"Win32"}#笔记窗口
             self.IncomingCallWindow={'title':'微信','class_name':'mmui::VOIPTrayWindow'}#微信来电(视频或语音)桌面右下角的托盘窗口
             self.VoipCallWindow={'title':'微信音视频通话','class_name':'mmui::VOIPWindow'}#接通语音或视频电话后的通话窗口
@@ -367,6 +386,7 @@ class Independent_window_Control():
             self.MiniProgramWindow={'title':'WeChat','class_name':'Chrome_WidgetWin_0','found_index':0}#小程序面板窗口
             self.SearchWindow={'title':'WeChat','class_name':'Chrome_WidgetWin_0','found_index':0}#搜一搜窗口
             self.ChannelsWindow={'title':'WeChat','class_name':'Chrome_WidgetWin_0','found_index':0}#视频号窗口
+            self.OfficialAccountWindow={'title':'WeChat','class_name':'Chrome_WidgetWin_0','found_index':0}#公众号窗口
             self.NoteWindow={'title':'Note','class_name':'FavNoteWnd','framework_id':"Win32"}#笔记窗口
             self.IncomingCallWindow={'title':'Weixin','class_name':'mmui::VOIPTrayWindow'}#微信来电(视频或语音)桌面右下角的托盘窗口
             self.VoipCallWindow={'title':'Weixin Voice & Video Calls','class_name':'mmui::VOIPWindow'}#接通语音或视频电话后的通话窗口
@@ -379,6 +399,7 @@ class Independent_window_Control():
             self.MiniProgramWindow={'title':'WeChat','class_name':'Chrome_WidgetWin_0','found_index':0}#小程序面板窗口
             self.SearchWindow={'title':'WeChat','class_name':'Chrome_WidgetWin_0','found_index':0}#搜一搜窗口
             self.ChannelsWindow={'title':'WeChat','class_name':'Chrome_WidgetWin_0','found_index':0}#视频号窗口
+            self.OfficialAccountWindow={'title':'WeChat','class_name':'Chrome_WidgetWin_0','found_index':0}#公众号窗口
             self.NoteWindow={'title':'筆記','class_name':'FavNoteWnd','framework_id':"Win32"}#笔记窗口
             self.IncomingCallWindow={'title':'微信','class_name':'mmui::VOIPTrayWindow'}#微信来电(视频或语音)桌面右下角的托盘窗口
             self.VoipCallWindow={'title':'微信語音/視訊通話 ','class_name':'mmui::VOIPWindow'}#接通语音或视频电话后的通话窗口
@@ -600,7 +621,7 @@ class Pane_Control():
         self.Version=Version
         self.ConfirmPane={'title':'','class_name':'WeUIDialog','control_type':'Pane'}#通用的确认框
         self.GroupInvitationPane={'control_type':'Pane','class_name':'Chrome_WidgetWin_0','title':''}#群聊邀请卡片链接(40人以上群聊拉人时触发)点击后弹出的pane
-        self.OfficialAccountPane={'title':'公众号','control_type':'Pane','class_name':'Chrome_WidgetWin_0','framework_id':'Win32'}#公众号窗口
+        #self.OfficialAccountPane={'title':'公众号','control_type':'Pane','class_name':'Chrome_WidgetWin_0','framework_id':'Win32'}#公众号窗口
 
 class SideBar_Control():
     '''主界面侧导航栏下的所有Ui'''
@@ -611,38 +632,38 @@ class SideBar_Control():
             self.Weixin={'title':'微信','control_type':'Button','class_name':"mmui::XTabBarItem"}#主界面左侧的微信按钮
             self.Contacts={'title':'通讯录','control_type':'Button'}#主界面左侧的通讯录按钮
             self.Collections={'title':'收藏','control_type':'Button','class_name':"mmui::XTabBarItem"}#主界面左侧的收藏按钮
-            self.Moments={'title':'朋友圈','control_type':'Button','found_index':0}#主界面左侧的朋友圈按钮
-            self.Search={'title':'搜一搜','control_type':'Button','found_index':0}#主界面左侧的搜一搜按钮
-            self.Channels={'title':'视频号','control_type':'Button','found_index':0}#主界面左侧的视频号按钮
+            self.Moments={'title':'朋友圈','control_type':'Button','found_index':0,'class_name':'mmui::ExtensionDiscoverContentCell'}#主界面左侧的朋友圈按钮
+            self.Search={'title':'搜一搜','control_type':'Button','found_index':0,'class_name':'mmui::ExtensionDiscoverContentCell'}#主界面左侧的搜一搜按钮
+            self.Channels={'title':'视频号','control_type':'Button','found_index':0,'class_name':'mmui::ExtensionDiscoverContentCell'}#主界面左侧的视频号按钮
+            self.MiniProgram={'title':'小程序面板','control_type':'Button','class_name':'mmui::ExtensionDiscoverContentCell','found_index':0,}#主界面左侧的小程序面板按钮
             self.Discovery={'title':'发现','control_type':'Button'}#主界面左侧的发现按钮
             self.More={'title':'更多','control_type':'Button','found_index':0}#主界面左侧的更多按钮 
-            self.MiniProgram={'title':'小程序面板','control_type':'Button','found_index':0}#主界面左侧的小程序面板按钮
             if version.parse(self.Version)>=version.parse('4.1.12'):
-                self.MiniProgram={'title':'小程序','control_type':'Button','found_index':0}#主界面左侧的小程序按钮
+                self.MiniProgram={'title':'小程序','control_type':'Button','class_name':'mmui::ExtensionDiscoverContentCell','found_index':0,}#主界面左侧的小程序按钮
         if self.language=='English':
             self.Weixin={'title':'Weixin','control_type':'Button','class_name':"mmui::XTabBarItem"}#主界面左侧的微信按钮
             self.Contacts={'title':'Contacts','control_type':'Button'}#主界面左侧的通讯录按钮
             self.Collections={'title':'Favorites','control_type':'Button','class_name':"mmui::XTabBarItem"}#主界面左侧的收藏按钮
-            self.Moments={'title':'Moments','control_type':'Button','found_index':0}#主界面左侧的朋友圈按钮
-            self.Search={'title':'Search','control_type':'Button','found_index':0}#主界面左侧的搜一搜按钮
-            self.Channels={'title':'Channels','control_type':'Button','found_index':0}#主界面左侧的视频号按钮
+            self.Moments={'title':'Moments','control_type':'Button','found_index':0,'class_name':'mmui::ExtensionDiscoverContentCell'}#主界面左侧的朋友圈按钮
+            self.Search={'title':'Search','control_type':'Button','found_index':0,'class_name':'mmui::ExtensionDiscoverContentCell'}#主界面左侧的搜一搜按钮
+            self.Channels={'title':'Channels','control_type':'Button','found_index':0,'class_name':'mmui::ExtensionDiscoverContentCell'}#主界面左侧的视频号按钮
+            self.MiniProgram={'title':'Mini Programs Panel','control_type':'Button','class_name':'mmui::ExtensionDiscoverContentCell','found_index':0,}#主界面左侧的小程序面板按钮
             self.Discovery={'title':'Discover','control_type':'Button'}#主界面左侧的发现按钮
             self.More={'title':'More','control_type':'Button','found_index':0}#主界面左侧的更多按钮 
-            self.MiniProgram={'title':'Mini Programs Panel','control_type':'Button','found_index':0}#主界面左侧的小程序面板按钮
             if version.parse(self.Version)>=version.parse('4.1.12'):
-                self.MiniProgram={'title':'Mini Programs','control_type':'Button','found_index':0}#主界面左侧的小程序面板按钮
+                self.MiniProgram={'title':'Mini Programs','control_type':'Button','class_name':'mmui::ExtensionDiscoverContentCell','found_index':0,}#主界面左侧的小程序面板按钮
         if self.language=='繁體中文':
             self.Weixin={'title':'微信','control_type':'Button','class_name':"mmui::XTabBarItem"}#主界面左侧的微信按钮
             self.Contacts={'title':'通訊錄','control_type':'Button'}#主界面左侧的通讯录按钮
             self.Collections={'title':'收藏','control_type':'Button','class_name':"mmui::XTabBarItem"}#主界面左侧的收藏按钮
-            self.Moments={'title':'朋友圈','control_type':'Button','found_index':0}#主界面左侧的朋友圈按钮
-            self.Search={'title':'搜一搜','control_type':'Button','found_index':0}#主界面左侧的搜一搜按钮
-            self.Channels={'title':'影音號','control_type':'Button','found_index':0}#主界面左侧的视频号按钮
+            self.Moments={'title':'朋友圈','control_type':'Button','found_index':0,'class_name':'mmui::ExtensionDiscoverContentCell'}#主界面左侧的朋友圈按钮
+            self.Search={'title':'搜一搜','control_type':'Button','found_index':0,'class_name':'mmui::ExtensionDiscoverContentCell'}#主界面左侧的搜一搜按钮
+            self.Channels={'title':'影音號','control_type':'Button','found_index':0,'class_name':'mmui::ExtensionDiscoverContentCell'}#主界面左侧的视频号按钮
+            self.MiniProgram={'title':'小程式面板','control_type':'Button','found_index':0,'class_name':'mmui::ExtensionDiscoverContentCell',}#主界面左侧的小程序面板按钮
             self.Discovery={'title':'發現','control_type':'Button'}#主界面左侧的发现按钮
             self.More={'title':'更多','control_type':'Button','found_index':0}#主界面左侧的更多按钮 
-            self.MiniProgram={'title':'小程式面板','control_type':'Button','found_index':0}#主界面左侧的小程序面板按钮
             if version.parse(self.Version)>=version.parse('4.1.12'):
-                self.MiniProgram={'title':'小程式','control_type':'Button','found_index':0}#主界面左侧的小程序面板按钮
+                self.MiniProgram={'title':'小程式','control_type':'Button','class_name':'mmui::ExtensionDiscoverContentCell','found_index':0}#主界面左侧的小程序面板按钮
 
 class Text_Control():
     '''微信主界面以及设置界面内所有类型为Text的UI控件'''
@@ -737,6 +758,7 @@ class Window_Control():
     def __init__(self,language=language,Version=Version):
         self.language=language
         self.Version=Version
+        self.Window={}
         self.ChatHistoryWindow={'control_type':'Window','class_name':'mmui::SearchMsgUniqueChatWindow','framework_id':'Qt'}#聊天记录窗口
         self.SettingsMenu={'class_name':'SetMenuWnd','control_type':'Window'}#设置与其他按钮按下后的菜单栏
         self.PopUpProfileWindow={'title':'Weixin','control_type':'Window','class_name':'mmui::ProfileUniquePop','top_level_only':False}#好友设置界面点击头像后弹出的个人简介窗口
@@ -749,13 +771,13 @@ class Window_Control():
         self.SearchChatHistoryWindow={'control_type':'Window','auto_id':'GlobalSearchMsgWindow'}#聊天记录搜索窗口
         self.SnsPublishWindow={'auto_id':'SnsPublishPanel','control_type':'Window'}#微信朋友圈后发布按钮点击后的面板
         self.VoipCallWindow={'class_name':'mmui::VOIPWindow','top_level_only':False}#接通语音或视频电话后的通话窗口
-        self.TimeLineFloatMenu={'class_name':'mmui::TimelineFloatMenu','control_type':'Window'}#微信好友朋友圈点赞时弹出的黑色窗口
+        self.TimeLineFloatMenu={'class_name':'mmui::TimelineFloatMenu','control_type':'Window','found_index':0}#微信好友朋友圈点赞时弹出的黑色窗口
         self.XMenu={'class_name':'mmui::XMenu','control_type':'Window'}#朋友圈窗口内右键后弹出的菜单
         if self.language=='简体中文':
             self.MomentsWindow={'title':'朋友圈','control_type':'Window','class_name':'mmui::SNSWindow'}#好友朋友圈窗口
             self.SessionPickerWindow={'control_type':'Window','title':'微信发送给','class_name':'mmui::SessionPickerWindow'}#转发消息的session_picker_window
             self.VerifyFriendWindow={'control_type':'Window','title':'申请添加朋友','class_name':'mmui::VerifyFriendWindow'}#添加新朋友时的申请添加朋友界面
-            self.EditContactWindow={'control_type':'Window','title':'设置备注和标签','class_name':'mmui::ProfileUniquePop'}#修改好友备注时的界面
+            self.EditContactWindow={'control_type':'Window','title':'设置备注和标签','class_name':'mmui::ProfileUniquePop','found_index':0}#修改好友备注时的界面
             self.VerifyFriendWindow2={'title':'通过朋友验证','control_type':'Window','class_name':'mmui::VerifyFriendWindow'}#通讯录新的朋友中右侧前往验证按钮点击后弹出的通过朋友验证窗口
             self.AddFriendWindow={'title':'添加朋友','class_name':"mmui::AddFriendWindow",'control_type':'Window'}#添加朋友窗口
             self.SettingsWindow={'title':'设置','class_name':"mmui::PreferenceWindow",'control_type':'Window','auto_id':"PreferenceWindow"}#微信设置窗口
@@ -772,7 +794,7 @@ class Window_Control():
             self.MomentsWindow={'title':'Moments','control_type':'Window','class_name':'mmui::SNSWindow'}#好友朋友圈窗口
             self.SessionPickerWindow={'control_type':'Window','title':'WeixinSend To','class_name':'mmui::SessionPickerWindow'}#转发消息的session_picker_window
             self.VerifyFriendWindow={'control_type':'Window','title':'Send Friend Request','class_name':'mmui::VerifyFriendWindow'}#添加新朋友时的申请添加朋友界面
-            self.EditContactWindow={'control_type':'Window','title':'Edit Contact','class_name':'mmui::ProfileUniquePop'}#修改好友备注时的界面
+            self.EditContactWindow={'control_type':'Window','title':'Edit Contact','class_name':'mmui::ProfileUniquePop','found_index':0}#修改好友备注时的界面
             self.VerifyFriendWindow2={'title':'Confirm Friend Request','control_type':'Window','class_name':'mmui::VerifyFriendWindow'}#通讯录新的朋友中右侧前往验证按钮点击后弹出的通过朋友验证窗口
             self.AddFriendWindow={'title':'Add Contacts','class_name':'mmui::AddFriendWindow','control_type':'Window'}#添加朋友窗口
             self.SettingsWindow={'title':'Settings','class_name':"mmui::PreferenceWindow",'control_type':'Window','auto_id':'PreferenceWindow'}#微信设置窗口
@@ -788,7 +810,7 @@ class Window_Control():
             self.MomentsWindow={'title':'朋友圈','control_type':'Window','class_name':'mmui::SNSWindow'}#好友朋友圈窗口
             self.SessionPickerWindow={'control_type':'Window','title':'微信傳送给','class_name':'mmui::SessionPickerWindow'}#转发消息的session_picker_window
             self.VerifyFriendWindow={'control_type':'Window','title':'申請新增朋友','class_name':'mmui::VerifyFriendWindow'}#添加新朋友时的申请添加朋友界面
-            self.EditContactWindow={'control_type':'Window','title':'設定備註和標籤','class_name':'mmui::ProfileUniquePop'}#修改好友备注时的界面
+            self.EditContactWindow={'control_type':'Window','title':'設定備註和標籤','class_name':'mmui::ProfileUniquePop','found_index':0}#修改好友备注时的界面
             self.VerifyFriendWindow2={'title':'通過朋友驗證','control_type':'Window','class_name':'mmui::VerifyFriendWindow'}#通讯录新的朋友中右侧前往验证按钮点击后弹出的通过朋友验证窗口
             self.AddFriendWindow={'title':'新增朋友','class_name':"mmui::AddFriendWindow",'control_type':'Window'}#添加朋友窗口
             self.SettingsWindow={'title':'設定','class_name':"mmui::PreferenceWindow",'control_type':'Window','auto_id':"PreferenceWindow"}#微信设置窗口
