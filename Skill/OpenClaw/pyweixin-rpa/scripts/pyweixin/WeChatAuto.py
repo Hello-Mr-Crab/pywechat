@@ -81,6 +81,7 @@ from .Errors import TimeNotCorrectError
 from .Errors import NoFilesToSendError
 from .Errors import NotFolderError
 from .Errors import NotFriendError
+from pywinauto.timings import TimeoutError as ChatTimeout
 from .Uielements import (Main_window,SideBar,Buttons,TabItems,
 Edits,Texts,Lists,Panes,Windows,CheckBoxes,MenuItems,Groups,Customs,ListItems)#导入的是自动判断语言与版本后的实例化对象,如果自行使用需要导入xxx_Control
 from .Uielements import Regex_Patterns,Special_Labels
@@ -3359,6 +3360,18 @@ class Moments():
         return posts
 
 
+def _verify_chat_recipient(main_window, friend: str, timeout: float = 0.2) -> None:
+    """搜索结果被点击后，必须等到聊天区可见标题与目标名称完全一致。"""
+    selector = dict(Texts.CurrentChatNameText, title=friend)
+    header = main_window.child_window(**selector)
+    try:
+        label = header.wait('visible', timeout=timeout)
+    except ChatTimeout as exc:
+        raise NotFriendError('无法确认目标会话，已停止发送。') from exc
+    if label.window_text() != friend:
+        raise NotFriendError('当前聊天与目标不符，已停止发送。')
+
+
 class Messages():
 
     @staticmethod
@@ -3392,6 +3405,7 @@ class Messages():
             raise ValueError(f'不能发送空白消息!')
         #先使用open_dialog_window打开对话框
         main_window=Navigator.open_dialog_window(friend=friend,is_maximize=is_maximize,search_pages=search_pages)
+        _verify_chat_recipient(main_window, friend, timeout=3)
         edit_area=main_window.child_window(**Edits.CurrentChatEdit)
         if not edit_area.exists(timeout=0.1):
             raise NotFriendError(f'非正常好友,无法发送消息')
@@ -3402,16 +3416,19 @@ class Messages():
         if at_members:
             At(main_window,at_members)
         for message in messages:
+            _verify_chat_recipient(main_window, friend)
             if 0<len(message)<=2000:
                 edit_area.click_input()
                 SystemSettings.copy_text_to_clipboard(message)#不要直接set_text,直接set_text相当于默认clear了
                 pyautogui.hotkey('ctrl','v',_pause=False)
                 time.sleep(send_delay)
+                _verify_chat_recipient(main_window, friend)
                 pyautogui.hotkey('alt','s',_pause=False)
             elif len(message)>2000:#字数超过200字发送txt文件
                 SystemSettings.convert_long_text_to_txt(message)
                 pyautogui.hotkey('ctrl','v',_pause=False)
                 time.sleep(send_delay)
+                _verify_chat_recipient(main_window, friend)
                 pyautogui.hotkey('alt','s',_pause=False)
                 warn(message=f"微信消息字数上限为2000,超过2000字部分将被省略,该条长文本消息已为你转换为txt发送",category=LongTextWarning)
         if close_weixin:
@@ -3598,14 +3615,17 @@ class Messages():
             if clear:
                edit_area.set_text('')
             for message in Chats.get(friend):
+                _verify_chat_recipient(main_window, friend)
                 if 0<len(message)<=2000:
                     edit_area.set_text(message)
                     time.sleep(send_delay)
+                    _verify_chat_recipient(main_window, friend)
                     pyautogui.hotkey('alt','s',_pause=False)
                 if len(message)>2000:
                     SystemSettings.convert_long_text_to_txt(message)
                     pyautogui.hotkey('ctrl','v',_pause=False)
                     time.sleep(send_delay)
+                    _verify_chat_recipient(main_window, friend)
                     pyautogui.hotkey('alt','s',_pause=False)
                     warn(message=f"微信消息字数上限为2000,超过2000字部分将被省略,该条长文本消息已为你转换为txt发送",
                     category=LongTextWarning) 
@@ -3625,12 +3645,13 @@ class Messages():
             search_edits=main_window.descendants(**Main_window.Search)
             search_edit=search_edits[1] if len(search_edits)==2 else search_edits[0]
             search_edit.click_input()
-            search_edits.set_text(friend)
+            search_edit.set_text(friend)
             search_results=main_window.child_window(title='',control_type='List')
             search_results.wait(wait_for='ready',timeout=1)
             friend_button=Tools.get_search_result(friend=friend,search_result=search_results)
             if friend_button:
                 friend_button.click_input()
+                _verify_chat_recipient(main_window, friend, timeout=3)
                 edit_area.click_input()
                 send_messages(friend)
         if close_weixin:main_window.close()
