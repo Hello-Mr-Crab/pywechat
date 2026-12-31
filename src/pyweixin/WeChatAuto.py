@@ -2227,7 +2227,7 @@ class Files():
         #发送消息逻辑
         def send_messages(messages):
             for message in messages:
-                if 0<len(message)<2000:
+                if 0<len(message)<=2000:
                     SystemSettings.copy_text_to_clipboard(message)
                     pyautogui.hotkey('ctrl','v',_pause=False)
                     time.sleep(send_delay)
@@ -2335,7 +2335,7 @@ class Files():
         #消息发送逻辑
         def send_messages(messages):
             for message in messages:
-                if 0<len(message)<2000:
+                if 0<len(message)<=2000:
                     SystemSettings.copy_text_to_clipboard(message)
                     pyautogui.hotkey('ctrl','v',_pause=False)
                     time.sleep(send_delay)
@@ -3341,7 +3341,7 @@ class Messages():
         if at_members:
             At(main_window,at_members)
         for message in messages:
-            if 0<len(message)<2000:
+            if 0<len(message)<=2000:
                 edit_area.click_input()
                 edit_area.set_text(message)
                 time.sleep(send_delay)
@@ -3533,7 +3533,7 @@ class Messages():
         #多个好友的发送任务不需要使用open_dialog_window方法了直接在顶部搜索栏搜索,一个一个打开好友的聊天界面，发送消息,这样最高效
         def send_messages(friend):
             for message in Chats.get(friend):
-                if 0<len(message)<2000:
+                if 0<len(message)<=2000:
                     edit_area.set_text(message)
                     time.sleep(send_delay)
                     pyautogui.hotkey('alt','s',_pause=False)

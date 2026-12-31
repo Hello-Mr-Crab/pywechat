@@ -2264,7 +2264,7 @@ class Files():
         #发送消息逻辑
         def send_messages(messages):
             for message in messages:
-                if 0<len(message)<2000:
+                if 0<len(message)<=2000:
                     SystemSettings.copy_text_to_clipboard(message)
                     pyautogui.hotkey('ctrl','v',_pause=False)
                     time.sleep(send_delay)
@@ -2378,7 +2378,7 @@ class Files():
         #消息发送逻辑
         def send_messages(messages):
             for message in messages:
-                if 0<len(message)<2000:
+                if 0<len(message)<=2000:
                     SystemSettings.copy_text_to_clipboard(message)
                     pyautogui.hotkey('ctrl','v',_pause=False)
                     time.sleep(send_delay)
@@ -3402,7 +3402,7 @@ class Messages():
         if at_members:
             At(main_window,at_members)
         for message in messages:
-            if 0<len(message)<2000:
+            if 0<len(message)<=2000:
                 edit_area.click_input()
                 SystemSettings.copy_text_to_clipboard(message)#不要直接set_text,直接set_text相当于默认clear了
                 pyautogui.hotkey('ctrl','v',_pause=False)
@@ -3598,7 +3598,7 @@ class Messages():
             if clear:
                edit_area.set_text('')
             for message in Chats.get(friend):
-                if 0<len(message)<2000:
+                if 0<len(message)<=2000:
                     edit_area.set_text(message)
                     time.sleep(send_delay)
                     pyautogui.hotkey('alt','s',_pause=False)
